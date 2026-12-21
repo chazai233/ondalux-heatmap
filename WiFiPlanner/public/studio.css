@@ -195,7 +195,7 @@ h1 { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; t
 .analysis-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .analysis-badge.measured { background: #eaf3fc; color: #226b9d; border-color: #c7ddf0; }
 .analysis-badge.difference { background: #fff4e4; color: #a66011; border-color: #edd2aa; }
-.analysis-badge.simulated { background: #f1edfa; color: #6745a2; border-color: #d8ccec; }
+.analysis-badge.simulated { background: #e5f3fb; color: #175578; border-color: #bddbeb; }
 .analysis-tabs { display: flex; gap: 2px; padding: 0 18px; border-bottom: 1px solid var(--line); background: #fff; }
 .analysis-tabs button {
   border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent;

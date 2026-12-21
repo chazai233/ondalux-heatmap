@@ -13,9 +13,7 @@ function loss([,,,,m,t]){
 }
 
 const colors=[[222,82,98],[255,173,69],[248,233,134],[129,216,146],[0,166,144]]
-const spectrum=[[97,55,168],[85,98,225],[37,184,232],[29,205,166],[164,223,76],[255,216,57],[255,129,42]]
-const paletteFor=(k,s)=>k===0&&s!==2?spectrum:colors
-function rgb(v,colors){
+function rgb(v){
  const k=clamp((v+85)*(colors.length-1)/40,0,colors.length-1.0001),j=Math.floor(k)
  return colors[j].map((c,i)=>c+(colors[j+1][i]-c)*(k-j))
 }
@@ -48,16 +46,27 @@ function render(){
 }
 function fit(){
  const s=$('stage'),z=Math.min((s.clientWidth-32)/W,(s.clientHeight-32)/H)*zoom
- canvas.style.width=W*z+'px';canvas.style.height=H*z+'px'
+ // Keep model coordinates in plan pixels and rasterize at the displayed resolution.
+ const width=Math.max(1,Math.round(W*z)),height=Math.max(1,Math.round(H*z))
+ canvas.style.width=width+'px';canvas.style.height=height+'px'
+ const ratio=Math.min(window.devicePixelRatio||1,8192/Math.max(width,height),Math.sqrt(16000000/(width*height)))
+ const px=Math.max(1,Math.round(width*ratio)),py=Math.max(1,Math.round(height*ratio))
+ if(canvas.width!==px)canvas.width=px
+ if(canvas.height!==py)canvas.height=py
+ ctx.setTransform(px/W,0,0,py/H,0,0)
  $('zoom').textContent=zoom===1?'适应':Math.round(zoom*100)+'%'
  paint()
 }
-function line(a,color,width){
+function line(ctx,a,color,width){
  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(a[2],a[3]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
 }
 function paint(preview){
  if(!W)return
- const u=W/parseFloat(canvas.style.width)||1
+ drawPlan(ctx,W/parseFloat(canvas.style.width)||1,preview)
+}
+function drawPlan(ctx,u,preview){
+ ctx.imageSmoothingEnabled=true
+ ctx.imageSmoothingQuality='high'
  ctx.fillStyle='white';ctx.fillRect(0,0,W,H)
  if(img)ctx.drawImage(img,0,0,W,H)
  if(grid.length&&$('layer').selectedIndex!==3){
@@ -67,19 +76,19 @@ function paint(preview){
  for(const r of f.rooms){
   const [x,y,a,b,name]=r
   ctx.strokeStyle=r===sel?'#0267ff':'#1236';ctx.lineWidth=(r===sel?2:1)*u;ctx.setLineDash([4*u,3*u]);ctx.strokeRect(x,y,a-x,b-y);ctx.setLineDash([])
-  ctx.fillStyle='#122038';ctx.font='bold '+12*u+'px Microsoft YaHei';ctx.strokeStyle='#ffffffcf';ctx.lineWidth=3*u
+  ctx.fillStyle='#122038';ctx.font='bold '+14*u+'px Microsoft YaHei, sans-serif';ctx.strokeStyle='#ffffffcf';ctx.lineWidth=3*u
   let txt=name
   if((a-x)/u<60)txt=name.split(' ')[0]
   ctx.save()
   if(f.a.some(p=>Math.abs(p[0]-(x+a)/2)<55*u&&Math.abs(p[1]-(y+b)/2)<26*u))ctx.translate(0,30*u)
   ctx.strokeText(txt,(x+a)/2,(y+b)/2,a-x);ctx.fillText(txt,(x+a)/2,(y+b)/2,a-x);ctx.restore()
  }
- overlay(u);for(const w of f.w)line(w,w===sel?'#006cff':'#20344aae',(w===sel?4:1.6)*u)
- if(preview&&anchor)line([...anchor,...preview],'#0079ff',2*u)
+ overlay(ctx,u);for(const w of f.w)line(ctx,w,w===sel?'#006cff':'#20344ae0',(w===sel?4:1.6)*u)
+ if(preview&&anchor)line(ctx,[...anchor,...preview],'#0079ff',2*u)
  f.a.forEach(([x,y],i)=>{
   ctx.beginPath();ctx.arc(x,y,20*u,0,Math.PI*2);ctx.fillStyle='#ffffff66';ctx.fill()
   ctx.beginPath();ctx.arc(x,y,14*u,0,Math.PI*2);ctx.fillStyle=sel===f.a[i]?'#1666f5':'#12243d';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2*u;ctx.stroke()
-  ctx.fillStyle='white';ctx.font='bold '+11*u+'px Arial';ctx.fillText('R'+(i+1),x,y)
+  ctx.fillStyle='white';ctx.font='bold '+12*u+'px Arial';ctx.fillText('R'+(i+1),x,y)
  })
 }
 function select(item){
@@ -115,7 +124,7 @@ async function show(next){
  if(next.img){pic=new Image();pic.src=next.img;await pic.decode()}
  if(id!==job)return
  img=pic;f=next;zoom=1;grid=[]
- W=canvas.width=img?img.width:next.width||1600;H=canvas.height=img?img.height:next.heightPx||900
+ W=img?img.width:next.width||1600;H=img?img.height:next.heightPx||900
  $('floors').replaceChildren(...floors.map(fl=>{
   const el=document.createElement('button');el.textContent=fl.name;el.classList.toggle('on',fl===f)
   el.onclick=()=>{show(fl)};return el
@@ -213,11 +222,11 @@ $('exportBtn').onclick=()=>{
  select(null);paint()
  const out=document.createElement('canvas'),c=out.getContext('2d')
  out.width=Math.max(1200,W);out.height=H+110
- c.fillStyle='white';c.fillRect(0,0,out.width,out.height);c.drawImage(canvas,(out.width-W)/2,60)
+ c.fillStyle='white';c.fillRect(0,0,out.width,out.height);c.save();c.translate((out.width-W)/2,60);drawPlan(c,Math.max(1,W/1000));c.restore()
  c.fillStyle='#12243d';c.font='bold 24px Microsoft YaHei'
  c.fillText([$('title').textContent,f.name,$('band').value,$('layer').value,$('source').value+' 面积覆盖率 '+$('coverage').textContent].join('   ·   '),24,38,out.width-48)
  const g=c.createLinearGradient(120,0,360,0),l=$('layer').selectedIndex
- const stops=paletteFor(l,$('source').selectedIndex)
+ const stops=colors
  if(l!==3)stops.forEach((rgb,i)=>g.addColorStop(i/(stops.length-1),'rgb('+rgb.join(',')+')'))
 
  c.fillStyle=g;c.fillRect(120,H+80,240,10);c.fillStyle='#12243d';c.font='18px Microsoft YaHei'

@@ -265,7 +265,7 @@ $('ends').onclick = () => {
   const v = prompt('起止像素 x1,y1,x2,y2 和 2.4/5/6 GHz 损耗 dB', [...sel.slice(0, 4), ...(sel[6] || materials[sel[4]].slice(1, 4))].join(','))?.split(',').map(Number)
   if (v?.length === 7 && v.every(Number.isFinite)) { record(); sel.splice(0, 4, ...v.slice(0, 4)); sel[6] = v.slice(4); select(sel); render() }
 }
-function overlay(u) {
-  for (const r of f.samples) { ctx.fillStyle = r.sim ? '#f49028' : '#663cad'; ctx.beginPath(); ctx.arc(r.x, r.y, 4 * u, 0, 7); ctx.fill() }
+function overlay(ctx,u) {
+  for (const r of f.samples) { ctx.fillStyle = r.sim ? '#f49028' : '#005b82'; ctx.beginPath(); ctx.arc(r.x, r.y, 4 * u, 0, 7); ctx.fill() }
 }
 fetch('/models').then(r => r.json()).then(d => { catalog = d.models.concat(custom); vendors() }).catch(() => { $('spec').textContent = '设备库不可用，使用手动参数' })
