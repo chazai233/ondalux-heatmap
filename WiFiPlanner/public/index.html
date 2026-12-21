@@ -6,6 +6,7 @@
   <link rel="icon" href="data:,">
   <title>波图 · WiFi 无线网络规划工作台</title>
   <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="layout.css" media="screen">
 </head>
 <body>
   <div class="app-shell">
@@ -94,7 +95,7 @@
           <div class="analysis-head">
             <div>
               <span class="eyebrow">分析中心 · ANALYSIS CENTER</span>
-              <h3>专业覆盖与信道分析</h3>
+              <h3>覆盖与信道分析</h3>
               <p>统一传播模型口径，覆盖质量、房间达标、跨层干扰与信道规划在同一套结果中计算</p>
             </div>
             <div class="analysis-actions">
@@ -210,7 +211,7 @@
         </div>
         <div class="inspector-content">
           <section data-panel="layer">
-            <div class="section-heading"><h3>显示与指标</h3><p>切换预测来源、频段与热力图层</p></div>
+            <div class="section-heading"><h3>热力图设置</h3><p>切换预测来源、频段与热力图层</p></div>
             <label>数据来源<select id="source"><option>规划预测</option><option>实测插值</option><option>实测减预测</option><option>模拟样本</option></select></label>
             <label>频段<select id="band"><option>2.4 GHz</option><option selected>5 GHz</option><option>6 GHz</option></select></label>
             <label>显示图层<select id="layer"><option>信号强度</option><option>达标区域</option><option>信道重叠</option><option>仅看底图</option><option>信噪比 SNR</option><option>信干噪比 SINR</option><option>可见 AP 数</option></select></label>
@@ -286,6 +287,7 @@
   <script src="studio.js"></script>
   <script src="analytics.js"></script>
   <script src="tools.js"></script>
+  <script src="layout.js"></script>
   <script type="module" src="scene3d.js"></script>
 </body>
 </html>

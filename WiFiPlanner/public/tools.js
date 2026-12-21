@@ -131,6 +131,20 @@ function demo(i){
  const w=[[40,40,1160,40],[40,680,1160,680],[40,40,40,680],[1160,40,1160,680],[460,40,460,290],[460,420,460,680],[800,40,800,280],[800,410,800,680],[800,410,1010,410]]
  g.strokeStyle='#445365';g.lineWidth=10
  for(const [a,b,x,y] of w){g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.stroke()}
+ // Furniture is decorative and excluded from the propagation model.
+ g.strokeStyle='#a3afbc';g.lineWidth=2
+ function box(x,y,w,h,r=5){g.beginPath();g.roundRect(x,y,w,h,r);g.stroke()}
+ function table(x,y,n){
+  box(x,y,n*48,72)
+  for(let j=0;j<n;j++)for(const dy of [-24,74])box(x+j*48+8,y+dy,32,22,8)
+ }
+ table(125,132,5);table(125,515,5)
+ for(const y of [120,500])for(const x of [515,648])table(x,y,2)
+ box(903,148,145,92,42)
+ for(const x of [925,983])for(const y of [116,246])box(x,y,36,26,10)
+ for(let j=0;j<3;j++)box(882+j*60,550,60,58)
+ box(880,548,184,72);box(918,470,106,46)
+ for(const x of [59,1106])for(const y of [62,611])box(x,y,35,35,17)
  return prepare({...blank((i+1)+' 层'),width:1200,heightPx:720,img:c.toDataURL(),w:w.map((r,i)=>[...r,i<4?5:1,i<4?20:10]),
  rooms:[[50,50,450,670,'研讨室'],[470,50,790,670,'共享办公'],[810,50,1150,400,'会客区']],
  a:[[260,340],[930,350]].map(([x,y],n)=>[x,y,14,36,{model:'通用',height:2.6,angle:0,radios:bands.map((_,b)=>({channel:channels[b][n+i],power:14,width:20,gain:2}))}])})

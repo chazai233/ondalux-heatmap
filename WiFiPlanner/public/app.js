@@ -13,8 +13,10 @@ function loss([,,,,m,t]){
 }
 
 const colors=[[222,82,98],[255,173,69],[248,233,134],[129,216,146],[0,166,144]]
-function rgb(v){
- const k=clamp((v+85)/10,0,3.999),j=Math.floor(k)
+const spectrum=[[97,55,168],[85,98,225],[37,184,232],[29,205,166],[164,223,76],[255,216,57],[255,129,42]]
+const paletteFor=(k,s)=>k===0&&s!==2?spectrum:colors
+function rgb(v,colors){
+ const k=clamp((v+85)*(colors.length-1)/40,0,colors.length-1.0001),j=Math.floor(k)
  return colors[j].map((c,i)=>c+(colors[j+1][i]-c)*(k-j))
 }
 const inside=(r,x,y)=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3]
@@ -68,12 +70,15 @@ function paint(preview){
   ctx.fillStyle='#122038';ctx.font='bold '+12*u+'px Microsoft YaHei';ctx.strokeStyle='#ffffffcf';ctx.lineWidth=3*u
   let txt=name
   if((a-x)/u<60)txt=name.split(' ')[0]
-  ctx.strokeText(txt,(x+a)/2,(y+b)/2,a-x);ctx.fillText(txt,(x+a)/2,(y+b)/2,a-x)
+  ctx.save()
+  if(f.a.some(p=>Math.abs(p[0]-(x+a)/2)<55*u&&Math.abs(p[1]-(y+b)/2)<26*u))ctx.translate(0,30*u)
+  ctx.strokeText(txt,(x+a)/2,(y+b)/2,a-x);ctx.fillText(txt,(x+a)/2,(y+b)/2,a-x);ctx.restore()
  }
  overlay(u);for(const w of f.w)line(w,w===sel?'#006cff':'#20344aae',(w===sel?4:1.6)*u)
  if(preview&&anchor)line([...anchor,...preview],'#0079ff',2*u)
  f.a.forEach(([x,y],i)=>{
-  ctx.beginPath();ctx.arc(x,y,13*u,0,Math.PI*2);ctx.fillStyle=sel===f.a[i]?'#1666f5':'#12243d';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2*u;ctx.stroke()
+  ctx.beginPath();ctx.arc(x,y,20*u,0,Math.PI*2);ctx.fillStyle='#ffffff66';ctx.fill()
+  ctx.beginPath();ctx.arc(x,y,14*u,0,Math.PI*2);ctx.fillStyle=sel===f.a[i]?'#1666f5':'#12243d';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2*u;ctx.stroke()
   ctx.fillStyle='white';ctx.font='bold '+11*u+'px Arial';ctx.fillText('R'+(i+1),x,y)
  })
 }
@@ -212,7 +217,8 @@ $('exportBtn').onclick=()=>{
  c.fillStyle='#12243d';c.font='bold 24px Microsoft YaHei'
  c.fillText([$('title').textContent,f.name,$('band').value,$('layer').value,$('source').value+' 面积覆盖率 '+$('coverage').textContent].join('   ·   '),24,38,out.width-48)
  const g=c.createLinearGradient(120,0,360,0),l=$('layer').selectedIndex
- if(l!==3)colors.forEach((rgb,i)=>g.addColorStop(i/4,'rgb('+rgb.join(',')+')'))
+ const stops=paletteFor(l,$('source').selectedIndex)
+ if(l!==3)stops.forEach((rgb,i)=>g.addColorStop(i/(stops.length-1),'rgb('+rgb.join(',')+')'))
 
  c.fillStyle=g;c.fillRect(120,H+80,240,10);c.fillStyle='#12243d';c.font='18px Microsoft YaHei'
  c.fillText($('low').textContent,24,H+92);c.fillText($('high').textContent+'     '+$('scope').textContent+'     以现场实测为准',370,H+92)

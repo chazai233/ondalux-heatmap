@@ -132,7 +132,7 @@ function evaluator(l,b,source){
   return measured
  }
 }
-const ranges=[[-85,-45,'dBm'],[0,1,'达标'],[0,4,'台'],[0,0,''],[0,50,'dB'],[-10,40,'dB'],[0,4,'台']]
+const ranges=[[-85,-25,'dBm'],[0,1,'达标'],[0,4,'台'],[0,0,''],[0,50,'dB'],[-10,40,'dB'],[0,4,'台']]
 function rangeFor(k,s){return s===2?[-(k===1?1:15),k===1?1:15,k===1?'':ranges[k][2]]:ranges[k]}
 function surface(l,b,s,k,w,h,c){
  const fn=l.scale&&evaluator(l,b,s)
@@ -147,7 +147,7 @@ function surface(l,b,s,k,w,h,c){
   l.rooms.forEach((r,n)=>{if(inside(r,x,y)){rooms[n][0]+=ok;rooms[n][1]++;use=true}})
   if(use){all[0]+=ok;all[1]++}
   const v=m[k],t=(v-lo)/(hi-lo||1)
-  data.data.set([...rgb(-85+40*(k===2?1-t:t)),255],values.length*4)
+  data.data.set([...rgb(-85+40*(k===2?1-t:t),paletteFor(k,s)),255],values.length*4)
   values.push(v)
  }
  g.putImageData(data,0,0)
@@ -166,7 +166,9 @@ function legend(){
  const k=$('layer').selectedIndex,s=$('source').selectedIndex,[a,b,u]=rangeFor(k,s)
  $('low').textContent=k===3?'':k===2?b:a
  $('high').textContent=k===3?'':(k===2?a:b)+' '+u
- document.querySelector('i').style.visibility=k===3?'hidden':'visible'
+ const strip=document.querySelector('.legend-scale i')
+ strip.style.background='linear-gradient(90deg,'+paletteFor(k,s).map(c=>'rgb('+c+')').join(',')+')'
+ strip.style.visibility=k===3?'hidden':'visible'
  $('scope').textContent+=(s===2?' · 实测减预测（百分点）':' · SNR ≥ '+(f.snr??25)+' dB')
 }
 function readout([x,y]){
