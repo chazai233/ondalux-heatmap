@@ -1,0 +1,115 @@
+let pending=[],revision=0
+function drawPreview(highlight){
+ const c=$('preview'),g=c.getContext('2d')
+ c.width=W;c.height=H
+ g.fillStyle='white';g.fillRect(0,0,W,H);g.globalAlpha=.5;g.drawImage(img,0,0);g.globalAlpha=1
+ for(const w of pending){
+  g.strokeStyle=w===highlight?'#ed2350':w[5]>=15?'#e37614':'#1665cb'
+  g.lineWidth=Math.max(W/450,w[5]/100/f.scale)
+  g.beginPath();g.moveTo(w[0],w[1]);g.lineTo(w[2],w[3]);g.stroke()
+ }
+}
+function listWalls(){
+ $('candidates').replaceChildren()
+ for(const [i,w] of pending.entries()){
+  const row=make('div');row.textContent=i+1;row.onmouseenter=()=>drawPreview(w)
+  for(let j=0;j<6;j++){
+   const el=make(j===4?'select':'input')
+   if(j===4)el.replaceChildren(...materials.map((m,i)=>new Option(m[0],i)))
+   else el.type='number'
+   el.value=w[j]
+   el.onchange=()=>{w[j]=clamp(+el.value,j===5?1:0,j===5?150:j===4?materials.length-1:j%2?H:W);el.value=w[j];drawPreview(w)}
+   row.append(el)
+  }
+  const remove=make('button');remove.textContent='剔除';remove.onclick=()=>{pending.splice(i,1);listWalls()}
+  row.append(remove);$('candidates').append(row)
+ }
+ drawPreview()
+}
+async function detect(){
+ if(!f.img||!f.scale)return alert('先导入底图并标定')
+ const id=++revision,base=f
+ if(!$('review').open)$('review').showModal()
+ $('origin').textContent='本机识别中…';pending=[];listWalls();$('accept').disabled=true
+ try{
+  const run=async pdf=>post('detect/'+(pdf?f.page:0)+'/'+$('sense').value,await (await fetch(pdf?f.pdf:f.img)).blob())
+  let result=await run(!!f.pdf)
+  if(f.pdf&&(!result.vector||!result.walls.length))result=await run(false)
+  if(id!==revision||f!==base)return
+  pending=result.walls.map(w=>{
+   const t=clamp(Math.round(w[4]*f.scale*100),1,150)
+   return [...w.slice(0,4).map(Math.round),t>=15?5:1,t]
+  })
+  $('origin').textContent=(result.vector?'PDF 矢量路径':'图像墨迹')+' · '+pending.length+' 条'
+  listWalls();$('accept').disabled=false
+ }catch{$('origin').textContent='识别失败，请检查 PDFium、OpenCV 和文件大小'}
+}
+$('review').onclose=()=>revision++
+$('detect').onclick=$('again').onclick=detect
+$('mapping').onclick=()=>{
+ const v=prompt('输入薄墙和厚墙的材质序号，以逗号分隔\n'+materials.map((m,i)=>i+' '+m[0]).join(' / '),'1,5')?.split(',').map(Number)
+ if(v?.length===2&&v.every(i=>materials[i])){pending.forEach(w=>w[4]=v[+(w[5]>=15)]);listWalls()}
+}
+$('accept').onclick=()=>{
+ const same=(a,b)=>{
+  const tolerance=Math.max(3,Math.min(a[5],b[5])/200/f.scale)
+  return distance(a,b)<=tolerance&&distance(a.slice(2),b.slice(2))<=tolerance
+ }
+ record();const n=f.w.length
+ for(const w of pending)if(!f.w.some(q=>same(q,w)||same(q,[w[2],w[3],w[0],w[1]])))f.w.push(w)
+ $('review').close();tool(0);render();$('note').textContent='合并 '+(f.w.length-n)+' 条墙，可整批撤销。'
+}
+function field(){
+ const rows=errors(f,band())
+ $('summary').textContent=summary(rows)
+ $('errors').replaceChildren(table([['SSID','实测','最强预测','误差 dB'],...rows.map(r=>[...r.slice(0,3),r[3].toFixed(1)])]))
+ $('ssid').value=f.ssid||'';$('kriging').checked=!!f.kriging
+ if(!$('field').open)$('field').showModal()
+}
+$('survey').onclick=()=>f.scale?field():alert('请先标定')
+for(const id of ['ssid','kriging'])$(id).onchange=()=>{record();f[id]=id==='ssid'?$(id).value:$(id).checked;field();render()}
+for(const id of ['manual','sim','scan'])$(id).onclick=()=>{$('field').close();tool(0);sampling=id;$('note').textContent='点选勘测位置，Esc 取消'}
+addEventListener('keydown',e=>{if(e.key==='Escape')sampling=''})
+async function sample([x,y]){
+ const mode=sampling,l=f,time=Date.now(),b=band()
+ sampling=''
+ let rows=[]
+ if(mode==='scan'){
+  try{rows=(await post('scan','1')).filter(r=>r.rssi<0&&r.frequency_mhz>2400).map(r=>({...r,...channelOf(r.frequency_mhz)}))}
+  catch{return alert('扫描不可用。请检查 pywifi、网卡、系统服务和位置权限，或导入 CSV。')}
+ }else if(mode==='sim'){
+  rows=f.a.flatMap((a,i)=>{
+   const r=radio(a,b)
+   return r&&!r.off?[{sim:true,ssid:'模拟',bssid:'模拟-'+i,channel:r.channel,band:b,rssi:signal(a,x,y)}]:[]
+  })
+ }else{
+  const ssid=prompt('SSID'),bssid=prompt('BSSID'),channel=+prompt('主信道',channels[b][0]),rssi=+prompt('RSSI dBm'),security=prompt('安全类型','unknown')
+  if(ssid&&bssid&&channel>0&&rssi<0)rows=[{ssid,bssid,channel,band:b,rssi,security}]
+ }
+ if(!rows.length||l!==f)return alert('未获得有效样本，请检查当前频段和网卡。')
+ record();f.samples.push(...rows.map(r=>({...r,x,y,time})));render();$('note').textContent='已记录 '+rows.length+' 项'+(mode==='sim'?'模拟样本':'实测')
+}
+$('loadCSV').onclick=()=>$('csvFile').click()
+async function importSurvey(file){
+ const rows=(await post('csv',file)).map(r=>({x:+r.x_m/f.scale,y:+r.y_m/f.scale,time:+r.timestamp_ms||0,ssid:r.ssid||'',bssid:r.bssid,rssi:+r.rssi_dbm,security:r.security||'unknown',...channelOf(+r.frequency_mhz)}))
+ if(!rows.length||rows.some(r=>!r.bssid||![r.x,r.y,r.rssi,r.channel].every(Number.isFinite)||r.rssi>=0||r.channel<1))throw Error()
+ record();f.samples.push(...rows);field();render()
+}
+$('writeCSV').onclick=()=>csv('实测',[['point','x_m','y_m','timestamp_ms','ssid','bssid','rssi_dbm','frequency_mhz','security'],...f.samples.filter(r=>!r.sim).map((r,i)=>[i+1,r.x*f.scale,r.y*f.scale,r.time,r.ssid,r.bssid,r.rssi,freq(r.band,r.channel),r.security])])
+function demo(i){
+ const c=make('canvas'),g=c.getContext('2d')
+ c.width=1200;c.height=720;g.fillStyle='white';g.fillRect(0,0,1200,720)
+ const w=[[40,40,1160,40],[40,680,1160,680],[40,40,40,680],[1160,40,1160,680],[460,40,460,290],[460,420,460,680],[800,40,800,280],[800,410,800,680],[800,410,1010,410]]
+ g.strokeStyle='#445365';g.lineWidth=10
+ for(const [a,b,x,y] of w){g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.stroke()}
+ return prepare({...blank((i+1)+' 层'),width:1200,heightPx:720,img:c.toDataURL(),w:w.map((r,i)=>[...r,i<4?5:1,i<4?20:10]),
+ rooms:[[50,50,450,670,'研讨室'],[470,50,790,670,'共享办公'],[810,50,1150,400,'会客区']],
+ a:[[260,340],[930,350]].map(([x,y],n)=>[x,y,14,36,{model:'通用',height:2.6,angle:0,radios:bands.map((_,b)=>({channel:channels[b][n+i],power:14,width:20,gain:2}))}])})
+}
+floors=[demo(0),demo(1)]
+show(floors[0]).then(async()=>{
+ if(/^#open\.(json|lux|hcraft)$/i.test(location.hash)){
+  try{await openProject(new File([await post('startup','1')],location.hash.slice(1)))}
+  catch{alert('指定项目无法打开，请使用打开项目按钮。')}
+ }
+})

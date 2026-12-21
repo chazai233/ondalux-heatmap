@@ -2,6 +2,8 @@
 
 # Ondalux Heatmap
 
+[简体中文 · 本机网页工作台与使用说明](WiFiPlanner/README.md) · 支持多层三维覆盖、自动识墙、CAD 导入、勘测与报告。
+
 Open-source desktop app for WiFi network design and site surveys with heat
 maps, written in Rust.
 

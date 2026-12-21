@@ -1,0 +1,158 @@
+// Metric definitions follow ondalux-core metrics.rs and project.rs.
+const bands=['2.4GHz','5GHz','6GHz'], freq=(b,c)=>b===0&&c===14?2484:[2407,5000,5950][b]+5*c
+const radio=(a,b)=>a[4]?.radios[b]??(a[4]?null:{power:a[2],channel:a[3],width:20,gain:0})
+function elevate(i,key){
+ return floors.slice(0,i).reduce((v,l,j)=>v+(key==='height'?l.height??3:floors[j+1].slab??15),0)
+}
+function transmitter(l,q,a,b){
+ const r=radio(a,b)
+ if(!r||r.off)return null
+ const i=floors.indexOf(l),j=floors.indexOf(q)
+ return {a,r,x:(a[0]*q.scale+(q.dx||0)-(l.dx||0))/l.scale,y:(a[1]*q.scale+(q.dy||0)-(l.dy||0))/l.scale,
+ z:elevate(j,'height')-elevate(i,'height')+(a[4]?.height??2.6)-(l.receiver??1.2),
+ db:r.power+r.gain+(l.receiverGain??0)-Math.abs(elevate(i,'loss')-elevate(j,'loss'))-20*Math.log10(freq(b,r.channel))+27.55}
+}
+function strength(l,t,b,x,y){
+ const rx=x-t.x,ry=y-t.y,d=Math.max(.1,Math.hypot(rx*l.scale,ry*l.scale,t.z))
+ let v=t.db-(d<=1?20:10*(l.exp??2.2))*Math.log10(d)
+ const m=t.a[4]
+ if(m?.wall&&m.beam!==360){
+  const angle=Math.acos(clamp(Math.cos(Math.atan2(ry,rx)-m.angle*Math.PI/180),-1,1))
+  v-=Math.min(m.back??10,12*(angle*180/Math.PI/(m.beam||180))**2)
+ }
+ for(const w of l.w){
+  const dx=w[2]-w[0],dy=w[3]-w[1],px=w[0]-t.x,py=w[1]-t.y,det=rx*dy-ry*dx
+  if(!det)continue
+  const u=(px*dy-py*dx)/det,s=(px*ry-py*rx)/det
+  if(u>0&&u<1&&s>=0&&s<1){
+   const row=materials[w[4]]
+   v-=(w[6]?.[b]??row[b+1])*(row[4]?clamp(w[5]/row[4],.1,5):1)
+  }
+ }
+ return v
+}
+function signal(a,x,y){
+ const t=transmitter(f,f,a,band())
+ return t?strength(f,t,band(),x,y):-Infinity
+}
+// Lower edge of the occupied block, matching Channel::range.
+function lower(b,{channel:c,width:w}){
+ if(!b)return freq(b,c)-(w===40&&c>7?30:10)
+ const base=b===2?1:c>=149?149:36
+ return freq(b,base+Math.floor((c-base)/(w/5))*(w/5))-10
+}
+function overlapMHz(b,a,r){
+ const x=lower(b,a),y=lower(b,r)
+ return Math.max(0,Math.min(x+a.width,y+r.width)-Math.max(x,y))
+}
+function metrics(l,b,rows){
+ let best=null
+ for(const r of rows)if(!best||r.v>best.v)best=r
+ if(!best)return null
+ const noise=-174+10*Math.log10(best.width*1e6)+(l.noise??7),snr=best.v-noise
+ let mw=10**(noise/10),count=0,over=0
+ for(const r of rows){
+  if(r.v>=(l.target??-67))count++
+  if(r===best)continue
+  const overlap=overlapMHz(b,r,best)
+  mw+=overlap/r.width*10**(r.v/10)
+  if(overlap&&r.v>=(l.cca??-82))over++
+ }
+ return [best.v,+(best.v>=(l.target??-67)&&snr>=(l.snr??25)),over,0,snr,best.v-10*Math.log10(mw),count]
+}
+// Ordinary kriging with a linear variogram, inverse reused across grid cells.
+function inverse(points){
+ const n=points.length+1
+ const m=Array.from({length:n},(_,i)=>Array.from({length:2*n},(_,j)=>j>=n?+(j===i+n):i===n-1||j===n-1?+(i!==j):distance(points[i],points[j])))
+ for(let i=0;i<n;i++){
+  let p=i
+  for(let k=i+1;k<n;k++)if(Math.abs(m[k][i])>Math.abs(m[p][i]))p=k
+  ;[m[i],m[p]]=[m[p],m[i]]
+  const pivot=m[i][i]
+  if(Math.abs(pivot)<1e-9)return null
+  m[i]=m[i].map(v=>v/pivot)
+  for(let k=0;k<n;k++)if(k!==i){
+   const a=m[k][i]
+   for(let j=0;j<n*2;j++)m[k][j]-=a*m[i][j]
+  }
+ }
+ return m.map(row=>row.slice(n))
+}
+function evaluator(l,b,source){
+ const tx=floors.flatMap((q,i)=>q.scale&&Math.abs(i-floors.indexOf(l))<=(l.local?0:2)?q.a.map(a=>transmitter(l,q,a,b)).filter(Boolean):[])
+ const predict=(x,y)=>metrics(l,b,tx.map(t=>({...t.r,v:strength(l,t,b,x,y)})))
+ if(!source)return tx.length?predict:null
+ const groups=new Map(),sites=new Map()
+ for(const r of l.samples||[]){
+  if(r.band!==b||l.ssid&&r.ssid!==l.ssid||!!r.sim!==(source===3))continue
+  const key=r.bssid+' '+r.channel,site=r.x+','+r.y
+  if(!groups.has(key))groups.set(key,{channel:r.channel,values:new Map()})
+  sites.set(site,[r.x,r.y])
+  const values=groups.get(key).values
+  values.set(site,Math.max(values.get(site)??-Infinity,r.rssi))
+ }
+ if(!groups.size||source===2&&!tx.length)return null
+ const matrix=l.kriging&&sites.size<=64&&inverse([...sites.values()])
+ const fields=[...groups.values()].map(({channel,values})=>{
+  const points=Array.from(sites,([key,p])=>[...p,values.get(key)??-100,channel])
+  const inv=matrix
+  return (x,y)=>{
+   const ds=points.map(p=>distance(p,[x,y])),at=ds.indexOf(0)
+   let v
+   if(at>=0)v=points[at][2]
+   else if(inv){
+    ds.push(1)
+    v=points.reduce((s,p,i)=>s+p[2]*inv[i].reduce((a,c,j)=>a+c*ds[j],0),0)
+   }else v=points.reduce((s,p,i)=>s+p[2]/ds[i]**2,0)/ds.reduce((s,d)=>s+1/d**2,0)
+   return {v,channel:points[0][3],width:20}
+  }
+ })
+ return (x,y)=>{
+  const measured=metrics(l,b,fields.map(fn=>fn(x,y)))
+  if(source===2){
+   const predicted=predict(x,y)
+   return measured.map((v,i)=>v-predicted[i])
+  }
+  return measured
+ }
+}
+const ranges=[[-85,-45,'dBm'],[0,1,'达标'],[0,4,'台'],[0,0,''],[0,50,'dB'],[-10,40,'dB'],[0,4,'台']]
+function rangeFor(k,s){return s===2?[-(k===1?1:15),k===1?1:15,k===1?'':ranges[k][2]]:ranges[k]}
+function surface(l,b,s,k,w,h,c){
+ const fn=l.scale&&evaluator(l,b,s)
+ if(!fn)return null
+ const step=Math.max(w/200,h/140,.22/l.scale)
+ c.width=Math.ceil(w/step);c.height=Math.ceil(h/step)
+ const g=c.getContext('2d'),data=g.createImageData(c.width,c.height),all=[0,0],rooms=l.rooms.map(()=>[0,0]),values=[]
+ const [lo,hi]=rangeFor(k,s)
+ for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
+  const x=(i+.5)*w/c.width,y=(j+.5)*h/c.height,m=fn(x,y),ok=m[1]
+  let use=!rooms.length
+  l.rooms.forEach((r,n)=>{if(inside(r,x,y)){rooms[n][0]+=ok;rooms[n][1]++;use=true}})
+  if(use){all[0]+=ok;all[1]++}
+  const v=m[k],t=(v-lo)/(hi-lo||1)
+  data.data.set([...rgb(-85+40*(k===2?1-t:t)),255],values.length*4)
+  values.push(v)
+ }
+ g.putImageData(data,0,0)
+ return {values,rooms,all}
+}
+function compute(){
+ const s=$('source').selectedIndex,k=$('layer').selectedIndex
+ const result=surface(f,band(),s,k,W,H,heat)
+ grid=result?.values||[]
+ $('coverage').textContent=result?pct(result.all):'—'
+ if(!grid.length)$('note').textContent=f.scale?'当前来源或频段没有可用设备或样本。':'请先标定图纸。'
+ return result?.rooms
+}
+function legend(){
+ const k=$('layer').selectedIndex,s=$('source').selectedIndex,[a,b,u]=rangeFor(k,s)
+ $('low').textContent=k===3?'':k===2?b:a
+ $('high').textContent=k===3?'':(k===2?a:b)+' '+u
+ document.querySelector('i').style.visibility=k===3?'hidden':'visible'
+ $('scope').textContent+=(s===2?' · 实测减预测（百分点）':' · SNR ≥ '+(f.snr??25)+' dB')
+}
+function readout([x,y]){
+ const v=grid[clamp(Math.floor(y/H*heat.height),0,heat.height-1)*heat.width+clamp(Math.floor(x/W*heat.width),0,heat.width-1)]
+ $('readout').textContent=$('layer').value+' '+v.toFixed(1)+' '+ranges[$('layer').selectedIndex][2]
+}

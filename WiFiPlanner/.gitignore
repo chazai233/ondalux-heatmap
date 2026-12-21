@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+*.pyc
+*.lux
+*.hcraft
+*.json
+*.pdf
+*.png
+*.jpg
+*.dxf
+*.dwg
+*.csv
