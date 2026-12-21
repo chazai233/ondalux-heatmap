@@ -62,6 +62,11 @@ function line(ctx,a,color,width){
 }
 function paint(preview){
  if(!W)return
+ if(document.querySelector('.drawing-toggle[aria-pressed=true]')){
+  ctx.fillStyle='white';ctx.fillRect(0,0,W,H)
+  if(img)ctx.drawImage(img,0,0,W,H)
+  return
+ }
  drawPlan(ctx,W/parseFloat(canvas.style.width)||1,preview)
 }
 function drawPlan(ctx,u,preview){
@@ -75,13 +80,17 @@ function drawPlan(ctx,u,preview){
  ctx.textAlign='center';ctx.textBaseline='middle'
  for(const r of f.rooms){
   const [x,y,a,b,name]=r
-  ctx.strokeStyle=r===sel?'#0267ff':'#1236';ctx.lineWidth=(r===sel?2:1)*u;ctx.setLineDash([4*u,3*u]);ctx.strokeRect(x,y,a-x,b-y);ctx.setLineDash([])
+  if(r===sel||mode===3){ctx.strokeStyle=r===sel?'#0267ff':'#1236';ctx.lineWidth=(r===sel?2:1)*u;ctx.setLineDash([4*u,3*u]);ctx.strokeRect(x,y,a-x,b-y);ctx.setLineDash([])}
   ctx.fillStyle='#122038';ctx.font='bold '+14*u+'px Microsoft YaHei, sans-serif';ctx.strokeStyle='#ffffffcf';ctx.lineWidth=3*u
   let txt=name
   if((a-x)/u<60)txt=name.split(' ')[0]
   ctx.save()
   if(f.a.some(p=>Math.abs(p[0]-(x+a)/2)<55*u&&Math.abs(p[1]-(y+b)/2)<26*u))ctx.translate(0,30*u)
-  ctx.strokeText(txt,(x+a)/2,(y+b)/2,a-x);ctx.fillText(txt,(x+a)/2,(y+b)/2,a-x);ctx.restore()
+  const width=Math.min(a-x,ctx.measureText(txt).width+18*u)
+  ctx.translate((x+a)/2,(y+b)/2)
+  ctx.beginPath();ctx.roundRect(-width/2,-12*u,width,24*u,5*u)
+  ctx.fillStyle=r===sel?'#006b62':'#ffffffeb';ctx.fill()
+  ctx.fillStyle=r===sel?'white':'#132e43';ctx.fillText(txt,0,0,Math.max(1,width-8*u));ctx.restore()
  }
  overlay(ctx,u);for(const w of f.w)line(ctx,w,w===sel?'#006cff':'#20344ae0',(w===sel?4:1.6)*u)
  if(preview&&anchor)line(ctx,[...anchor,...preview],'#0079ff',2*u)

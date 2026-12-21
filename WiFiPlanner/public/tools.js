@@ -128,26 +128,72 @@ $('writeCSV').onclick=()=>csv('实测',[['point','x_m','y_m','timestamp_ms','ssi
 function demo(i){
  const c=make('canvas'),g=c.getContext('2d')
  c.width=1200;c.height=720;g.fillStyle='white';g.fillRect(0,0,1200,720)
- const w=[[40,40,1160,40],[40,680,1160,680],[40,40,40,680],[1160,40,1160,680],[460,40,460,290],[460,420,460,680],[800,40,800,280],[800,410,800,680],[800,410,1010,410]]
- g.strokeStyle='#445365';g.lineWidth=10
- for(const [a,b,x,y] of w){g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.stroke()}
- // Furniture is decorative and excluded from the propagation model.
- g.strokeStyle='#a3afbc';g.lineWidth=2
- function box(x,y,w,h,r=5){g.beginPath();g.roundRect(x,y,w,h,r);g.stroke()}
- function table(x,y,n){
-  box(x,y,n*48,72)
-  for(let j=0;j<n;j++)for(const dy of [-24,74])box(x+j*48+8,y+dy,32,22,8)
+ const w=[[40,40,1160,40],[40,680,1160,680],[40,40,40,680],[1160,40,1160,680]]
+ const rooms=[]
+ function box(x,y,width,height,r=2,fill='#f8fafb'){
+  g.beginPath();g.roundRect(x,y,width,height,r);g.fillStyle=fill;g.fill();g.stroke()
  }
- table(125,132,5);table(125,515,5)
- for(const y of [120,500])for(const x of [515,648])table(x,y,2)
- box(903,148,145,92,42)
- for(const x of [925,983])for(const y of [116,246])box(x,y,36,26,10)
- for(let j=0;j<3;j++)box(882+j*60,550,60,58)
- box(880,548,184,72);box(918,470,106,46)
- for(const x of [59,1106])for(const y of [62,611])box(x,y,35,35,17)
+ function stroke(x,y,a,b){g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()}
+ g.strokeStyle='#afbdc6';g.lineWidth=2
+ function row(edges,names,top){
+  const y=top?290:410, dy=top?-1:1
+  let start=edges[0]
+  names.forEach((name,j)=>{
+   const x=edges[j],end=edges[j+1],door=j%2?x+20:end-70
+   rooms.push([x+5,top?45:415,end-5,top?285:675,name])
+   if(j)w.push([x,y,x,top?40:680])
+   // Continuous corridor walls run between doors, across partition junctions.
+   w.push([start,y,door,y])
+   start=door+48
+   if(j===names.length-1)w.push([start,y,end,y])
+   stroke(door,y,door,y+dy*48)
+   g.beginPath();g.arc(door,y,48,0,dy*Math.PI/2,top);g.stroke()
+  })
+ }
+ row([40,365,805,1160],['会议室','设计部','经理室'],true)
+ row([40,305,775,955,1160],['接待区','工程部','洽谈室','茶水间'],false)
+ function seat(x,y,d){
+  g.save();g.translate(x,y);g.scale(1,d)
+  box(-14,0,28,21,6,'#e5ebef');box(-15,16,30,6,3,'#ccd6de')
+  g.restore()
+ }
+ function desks(x,y,n){
+  for(let j=0;j<n;j++)for(const d of [-1,1]){
+   g.save();g.translate(x+j*78,y);g.scale(1,d)
+   box(0,0,78,39);box(23,6,32,4,1,'#afbdc6');box(26,21,26,9)
+   seat(39,40,1);g.restore()
+  }
+ }
+ function meeting(x,y,n){
+  box(x,y,n*48,74,14);box(x+n*24-22,y+31,44,12,4,'#dbe5ec')
+  for(let j=0;j<n;j++){seat(x+24+j*48,y,-1);seat(x+24+j*48,y+74,1)}
+ }
+ function plant(x,y){
+  g.save();g.translate(x,y)
+  for(let j=0;j<8;j++){g.rotate(Math.PI/4);g.beginPath();g.ellipse(0,10,5,11,0,0,Math.PI*2);g.fillStyle='#e0ede7';g.fill();g.stroke()}
+  g.restore()
+ }
+ meeting(80,113,5);box(54,97,6,110)
+ desks(428,143,4);desks(577,577,2);desks(360,577,2)
+ box(939,126,132,48);seat(1005,123,-1);seat(973,181,1);seat(1037,181,1)
+ for(let j=0;j<4;j++){box(1117,80+j*42,30,42);box(430+j*42,251,42,26)}
+ box(86,602,155,51,8)
+ for(let j=0;j<3;j++)box(94+j*46,605,46,39,5,'#e4edf1')
+ box(112,515,102,52,24);box(56,494,39,74,8);box(230,494,39,74,8)
+ meeting(817,527,2);box(928,519,8,90)
+ box(1112,438,34,225);box(1120,496,19,42,6);box(970,630,142,33)
+ for(const y of [487,552]){box(998,y,48,48,24);seat(1057,y+12,1)}
+ for(const [x,y] of [[76,250],[768,82],[844,81],[75,458],[737,449],[812,645],[990,448]])plant(x,y)
+ g.strokeStyle='#344659';g.lineWidth=8;g.lineCap='square'
+ for(const segment of w)stroke(...segment)
+ for(const y of [40,680]){
+  g.lineWidth=2
+  for(let j=0;j<10;j++){const x=63+j*110;box(x,y-5,84,10,0,'white');stroke(x,y,x+84,y)}
+  for(const x of [40,1160,600])box(x-9,y-9,18,18,0,'#344659')
+ }
  return prepare({...blank((i+1)+' 层'),width:1200,heightPx:720,img:c.toDataURL(),w:w.map((r,i)=>[...r,i<4?5:1,i<4?20:10]),
- rooms:[[50,50,450,670,'研讨室'],[470,50,790,670,'共享办公'],[810,50,1150,400,'会客区']],
- a:[[260,340],[930,350]].map(([x,y],n)=>[x,y,14,36,{model:'通用',height:2.6,angle:0,radios:bands.map((_,b)=>({channel:channels[b][n+i],power:14,width:20,gain:2}))}])})
+ rooms,
+ a:[[295,350],[895,350]].map(([x,y],n)=>[x,y,5,36,{model:'通用',height:2.6,angle:0,radios:bands.map((_,b)=>({channel:channels[b][n+i],power:5,width:20,gain:2}))}])})
 }
 floors=[demo(0),demo(1)]
 show(floors[0]).then(async()=>{

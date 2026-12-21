@@ -470,7 +470,7 @@ function analysisProject() {
       })
       continue
     }
-    const data = l === f ? current : analysisSampleFloor(l, b, source, false)
+    const data = l === f ? current : analysisSampleFloor(l, b, source)
     const roomPass = analysisRoomPass(data?.rooms)
     floorRows.push({
       floor: l, name: l.name, hasData: !!data?.hasData, coverage: data?.all.coverage ?? null,
@@ -502,7 +502,7 @@ function analysisProject() {
   const difference = source === 2
   const roomPass = analysisRoomPass(current?.rooms)
   const bandRows = difference ? [] : bands.map((name, index) => {
-    const data = index === b ? current : analysisSampleFloor(f, index, source, false)
+    const data = index === b ? current : analysisSampleFloor(f, index, source)
     const apCount = f.a.filter(a => { const r = radio(a, index); return r && !r.off }).length
     const totalApCount = floors.reduce((sum, l) => sum +
       l.a.filter(a => { const r = radio(a, index); return r && !r.off }).length, 0)
@@ -1008,6 +1008,16 @@ function renderAnalysis() {
     $('healthGrade').textContent = project.difference ? '差值视图不评分' : project.grade
     $('healthGrade').className = 'grade-' + project.gradeKey
   }
+  // Display the same sample set in the inspector, KPIs and report.
+  $('coverage').textContent = project.difference ? '—' : analysisPercent(cur?.all.coverage)
+  $('stats').querySelectorAll('strong').forEach((el,i)=>{
+    const coverage = cur?.rooms[i]?.coverage
+    el.textContent = project.difference ? '—' : analysisPercent(coverage)
+    el.classList.toggle('warn', !project.difference && Number.isFinite(coverage) && coverage < .9)
+  })
+  const weakest = (cur?.rooms || []).filter(r => Number.isFinite(r.coverage)).sort((a,b) => a.coverage-b.coverage)[0]
+  $('weakRoom').textContent = project.difference || !weakest ? '—' : analysisPercent(weakest.coverage)
+  $('weakRoomSub').textContent = project.difference ? '差值视图不统计' : weakest?.name || '暂无房间数据'
   if ($('roomPassRate')) $('roomPassRate').textContent = project.difference ? '—' : analysisPercent(project.roomPass?.rate)
   if ($('roomPassSub')) $('roomPassSub').textContent = project.difference ? '差值视图不统计' : `${project.roomPass?.passed || 0} / ${project.roomPass?.total || 0} 间 ≥ 90%`
   if ($('riskTabCount')) {

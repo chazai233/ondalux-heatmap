@@ -146,17 +146,21 @@ async function report() {
       for (const w of l.w) { g.beginPath(); g.moveTo(...w.slice(0, 2)); g.lineTo(...w.slice(2, 4)); g.stroke() }
       g.font = 'bold ' + c.width / 58 + 'px "Microsoft YaHei", sans-serif'
       l.a.forEach((a, i) => { g.fillStyle = '#10243e'; g.fillText('R' + (i + 1), a[0], a[1]) })
+      const sample = analysisSampleFloor(l, b, source)
       const page = make('section')
       page.className = 'report-map-page'
       const head = make('div')
-      head.innerHTML = `<div class="eyebrow">FLOOR ${floors.indexOf(l) + 1} · ${bands[b]}</div><h3>${esc(l.name)} · ${bands[b]} · ${source === 2 ? '实测减预测' : '面积覆盖率'} ${fmtPct(result.all[1] ? result.all[0] / result.all[1] : null)}</h3>`
+      head.innerHTML = `<div class="eyebrow">FLOOR ${floors.indexOf(l) + 1} · ${bands[b]}</div><h3>${esc(l.name)} · ${bands[b]} · ${source === 2 ? '实测减预测' : '面积覆盖率'} ${source === 2 ? num(sample?.all.avg) + ' dB' : fmtPct(sample?.all.coverage)}</h3>`
       page.append(head, c)
       const note = make('p')
       note.textContent = `色标 ${rangeFor(k, source).join(' ')} · 要求 ≥ ${l.target ?? -67} dBm，SNR ≥ ${l.snr ?? 25} dB。${summary(errors(l, b))}`
       page.append(note)
       if (l.rooms.length) {
-        const rows = [['房间', '覆盖率', '最弱预测 dBm']]
-        l.rooms.forEach((r, i) => rows.push([r[4], fmtPct(result.rooms[i][1] ? result.rooms[i][0] / result.rooms[i][1] : null), result.rooms[i][1] ? '—' : '需复核']))
+        const rows = [['房间', source === 2 ? '平均差值 dB' : '覆盖率', source === 2 ? '最小差值 dB' : '最低信号 dBm']]
+        l.rooms.forEach((r, i) => {
+          const room = sample?.rooms[i]
+          rows.push([r[4], source === 2 ? num(room?.avg) : fmtPct(room?.coverage), Number.isFinite(room?.min) ? num(room.min) : '需复核'])
+        })
         page.append(table(rows))
       }
       out.append(page)

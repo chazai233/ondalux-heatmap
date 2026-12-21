@@ -34,7 +34,33 @@
   $('help').textContent='使用说明'
   $('save').textContent='保存'
   $('exportBtn').insertAdjacentHTML('afterbegin',icon('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'))
-  side.prepend(q('.subbar'))
+  q('.canvas-head').prepend(q('.subbar'))
+  const upload=document.createElement('button')
+  upload.className='quick-import'
+  upload.innerHTML=icon('M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5')+'导入图纸'
+  upload.onclick=()=>$('importBtn').click()
+  q('.rail').prepend(upload)
+  const summary=document.createElement('button')
+  summary.className='live-summary'
+  summary.innerHTML=`
+    <span class="coverage-ring"><b></b><small>面积覆盖率</small></span>
+    <span class="live-values">
+      <span>平均信号 <strong></strong></span>
+      <span>边缘信号 <strong></strong></span>
+      <span>房间达标 <strong></strong></span>
+    </span>
+    <span class="summary-link">查看完整分析 <span>→</span></span>`
+  summary.onclick=()=>$('analysisMode').click()
+  side.prepend(summary)
+  function refreshSummary(){
+    const coverage=$('coverage').textContent
+    summary.querySelector('b').textContent=coverage
+    summary.style.setProperty('--coverage',(parseFloat(coverage)||0)+'%')
+    const metrics=['avgSignal','edgeSignal','roomPassRate']
+    summary.querySelectorAll('strong').forEach((el,i)=>el.textContent=$(metrics[i]).textContent)
+  }
+  new MutationObserver(refreshSummary).observe(q('.kpi-strip'),{childList:true,subtree:true,characterData:true})
+  refreshSummary()
   q('.project-actions').remove()
   $('addFloor').textContent='＋'
   $('addFloor').title='添加楼层'
@@ -49,6 +75,20 @@
   expand.innerHTML=icon('M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6')
   expand.onclick=()=>expand.setAttribute('aria-pressed',String(q('.workbench').classList.toggle('expanded')))
   q('.zoom-grid').append(expand)
+  const drawing=document.createElement('button')
+  drawing.className='drawing-toggle'
+  drawing.setAttribute('aria-pressed','false')
+  drawing.textContent='查看原图'
+  drawing.onclick=()=>{
+    const original=drawing.getAttribute('aria-pressed')!=='true'
+    drawing.setAttribute('aria-pressed',String(original))
+    drawing.textContent=original?'恢复叠图':'查看原图'
+    paint()
+  }
+  q('.zoom-grid').prepend(drawing)
+  $('map').addEventListener('pointerdown',()=>{
+    if(drawing.getAttribute('aria-pressed')==='true')drawing.click()
+  },true)
   $('tools').append($('undo'),$('redo'))
   $('undo').innerHTML=icon('M9 4L3 10l6 6M3 10h11q7 0 7 9')+'撤销'
   $('redo').innerHTML=icon('M15 4l6 6-6 6m6-6H10q-7 0-7 9')+'重做'
