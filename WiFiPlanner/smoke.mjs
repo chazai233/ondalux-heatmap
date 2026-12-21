@@ -60,7 +60,7 @@ try{
  q.slab=25;check(Math.abs(db-t()-10)<.001,'楼板');q.slab=15
  $('three').click();await new Promise(r=>setTimeout(r,900))
  check(scene3d.ready&&$('viewport').querySelector('canvas')&&scene3d.root.children.length>12,'三维')
- const beforeDistance=scene3d.distance;$('viewport').dispatchEvent(new WheelEvent('wheel',{deltaY:-50}));check(scene3d.distance<beforeDistance,'缩放');$('reset').click();check(Math.abs(scene3d.distance-18)<.1,'复位')
+ const beforeDistance=scene3d.distance;$('viewport').dispatchEvent(new WheelEvent('wheel',{deltaY:-50}));check(scene3d.distance<beforeDistance,'缩放');$('reset').click();check(Math.abs(scene3d.distance-scene3d.home.distance)<.1,'复位')
  $('view').close()
  const blob=await post('pack',JSON.stringify(toLux()))
  const p=fromLux(await post('unpack',blob))
@@ -101,6 +101,8 @@ try{
 doc=fitz.open(stream=sys.stdin.buffer.read(),filetype='pdf')
 text=''.join(p.get_text() for p in doc)
 assert len(doc)>=6 and '无线覆盖报告' in text and '设备' in text, (len(doc),repr(text[:60]))
+for needle in ('面积覆盖率','房间达标率','三频段对比','信道调整建议','风险诊断'):
+    assert needle in text, needle
 print('PDF pages',len(doc))`],{input:Buffer.from(pdf.data,'base64'),windowsHide:true})
  if(audit.status)throw Error(String(audit.stderr))
  console.log(result.result.value,String(audit.stdout))

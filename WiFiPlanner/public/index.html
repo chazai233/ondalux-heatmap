@@ -66,12 +66,15 @@
       <section class="workspace">
         <div class="kpi-strip">
           <div class="kpi kpi-main">
-            <span>覆盖达标率</span>
+            <span>面积覆盖率</span>
             <div><b id="coverage">—</b><small id="count"></small></div>
             <p id="scope"></p>
           </div>
           <div class="kpi"><span>平均信号</span><strong id="avgSignal">—</strong><small>当前频段</small></div>
+          <div class="kpi"><span>P5 边缘信号</span><strong id="edgeSignal">—</strong><small>5% 最弱采样点</small></div>
+          <div class="kpi"><span>房间达标率</span><strong id="roomPassRate">—</strong><small id="roomPassSub">—</small></div>
           <div class="kpi"><span>最弱房间</span><strong id="weakRoom">—</strong><small id="weakRoomSub">—</small></div>
+          <div class="kpi kpi-health"><span>方案健康度</span><strong id="healthScore">—</strong><small id="healthGrade">—</small></div>
           <div class="kpi"><span>资产</span><strong id="assetCount">—</strong><small id="roomCount">—</small></div>
         </div>
 
@@ -87,12 +90,114 @@
           </div>
         </div>
 
-        <div class="bottom-card">
-          <div class="panel-heading">
-            <div><span class="eyebrow">区域分析</span><h3>房间覆盖</h3></div>
-            <span id="range"></span>
+        <div class="bottom-card analysis-center">
+          <div class="analysis-head">
+            <div>
+              <span class="eyebrow">分析中心 · ANALYSIS CENTER</span>
+              <h3>专业覆盖与信道分析</h3>
+              <p>统一传播模型口径，覆盖质量、房间达标、跨层干扰与信道规划在同一套结果中计算</p>
+            </div>
+            <div class="analysis-actions">
+              <span id="analysisSourceBadge" class="analysis-badge">规划预测</span>
+              <button id="exportAnalysis" class="secondary">导出分析 CSV</button>
+            </div>
           </div>
-          <div id="stats"></div>
+          <div class="analysis-tabs" role="tablist" aria-label="分析视图">
+            <button class="active" data-analysis-tab="overview">总览</button>
+            <button data-analysis-tab="rooms">房间明细</button>
+            <button data-analysis-tab="devices">信道与容量</button>
+            <button data-analysis-tab="deep">频段与盲点</button>
+            <button data-analysis-tab="risks">风险诊断 <span id="riskTabCount" class="tab-count" hidden></span></button>
+          </div>
+          <div class="analysis-panels">
+            <section data-analysis-panel="overview" class="analysis-panel">
+              <div id="analysisVerdict" class="analysis-verdict"></div>
+              <div class="analysis-grid">
+                <div class="analysis-block analysis-summary-block">
+                  <h4>关键指标</h4>
+                  <div id="analysisSummary" class="analysis-summary"></div>
+                </div>
+                <div class="analysis-block analysis-chart-block">
+                  <h4>RSSI 分布</h4>
+                  <canvas id="rssiHistogram" aria-label="RSSI 分布直方图"></canvas>
+                  <p class="chart-note">采样点分布 · 虚线为当前达标阈值</p>
+                </div>
+                <div class="analysis-block analysis-floor-block">
+                  <h4>楼层对比</h4>
+                  <div id="floorComparison" class="floor-comparison"></div>
+                </div>
+              </div>
+              <div class="analysis-block analysis-metrics-block section-gap">
+                <h4>采样质量</h4>
+                <div id="overviewMetrics" class="overview-metrics"></div>
+              </div>
+              <div class="room-quick">
+                <div class="subheading">
+                  <div><span class="eyebrow">ROOM QUICK VIEW</span><h4>房间速览</h4></div>
+                  <span id="range"></span>
+                </div>
+                <div id="stats"></div>
+              </div>
+            </section>
+            <section data-analysis-panel="rooms" class="analysis-panel" hidden>
+              <div class="analysis-toolbar">
+                <div><span class="eyebrow">ROOM DETAIL</span><h4>逐房间覆盖质量</h4></div>
+                <div class="sort-buttons">
+                  <button data-room-sort="coverage">达标率</button>
+                  <button data-room-sort="avg">平均信号</button>
+                  <button data-room-sort="min">最弱信号</button>
+                  <button data-room-sort="area">面积</button>
+                </div>
+              </div>
+              <div class="table-wrap"><table class="data-table analysis-table" id="roomTable"></table></div>
+              <p id="roomTableMeta" class="table-meta"></p>
+            </section>
+            <section data-analysis-panel="devices" class="analysis-panel" hidden>
+              <div id="channelAdvice"></div>
+              <div class="analysis-grid two-col">
+                <div class="analysis-block">
+                  <h4>设备清单</h4>
+                  <div class="table-wrap"><table class="data-table analysis-table" id="apTable"></table></div>
+                </div>
+                <div class="analysis-block">
+                  <h4>同层信道重叠矩阵</h4>
+                  <div id="channelMatrix"></div>
+                  <h4 class="section-gap">容量估算</h4>
+                  <div id="capacitySummary"></div>
+                </div>
+              </div>
+              <div class="analysis-block remote-block">
+                <h4>跨层信道重叠矩阵 <small>相邻两层 · 到本层设备位置预测信号</small></h4>
+                <div id="remoteMatrix"></div>
+              </div>
+            </section>
+            <section data-analysis-panel="risks" class="analysis-panel" hidden>
+              <div id="riskSummary" class="risk-summary"></div>
+              <div id="riskList" class="risk-list"></div>
+            </section>
+            <section data-analysis-panel="deep" class="analysis-panel" hidden>
+              <div class="analysis-grid two-col">
+                <div class="analysis-block">
+                  <h4>三频段对比 <small>点击行可切换查看频段</small></h4>
+                  <div class="table-wrap"><table class="data-table analysis-table" id="bandCompareTable"></table></div>
+                  <p class="chart-note">各频段按同一传播模型独立计算，覆盖率取当前楼层统计范围。</p>
+                </div>
+                <div class="analysis-block">
+                  <h4>覆盖结论速览</h4>
+                  <div id="deepSummary" class="overview-metrics"></div>
+                </div>
+              </div>
+              <div class="analysis-block section-gap">
+                <h4>弱覆盖盲点 <small>按预测 RSSI 从低到高，最多显示 10 处</small></h4>
+                <div class="table-wrap"><table class="data-table analysis-table" id="blindSpotTable"></table></div>
+                <p id="blindSpotMeta" class="table-meta"></p>
+              </div>
+              <div class="analysis-block section-gap">
+                <h4>信道冲突明细</h4>
+                <div class="table-wrap"><table class="data-table analysis-table" id="conflictTable"></table></div>
+              </div>
+            </section>
+          </div>
         </div>
       </section>
 
@@ -101,6 +206,7 @@
           <button class="active" data-tab="layer">显示</button>
           <button data-tab="device">设备</button>
           <button data-tab="building">楼宇</button>
+          <button data-tab="analysis">分析</button>
         </div>
         <div class="inspector-content">
           <section data-panel="layer">
@@ -111,7 +217,7 @@
             <label>达标值 dBm<input type="number" id="target" value="-67" min="-95" max="-35"></label>
             <label>热力图透明度<input type="range" id="opacity" value="35"></label>
             <div class="diagnostic-card">
-              <span>方案健康度</span>
+              <span>方案诊断</span>
               <p id="diagnosticsText">运行诊断，检查弱覆盖房间、信道冲突和设备分布。</p>
               <button id="diagnose" class="secondary wide">运行方案诊断</button>
             </div>
@@ -140,6 +246,10 @@
             <label>楼层名称<input id="floorName"></label>
             <p id="scale" class="inline-note"></p>
             <button id="drop" class="danger wide">移除当前楼层</button>
+          </section>
+          <section data-panel="analysis" hidden>
+            <div class="section-heading"><h3>方案分析</h3><p>覆盖质量、楼层对比与优先处理事项</p></div>
+            <div id="inspectorAnalysis"></div>
           </section>
         </div>
       </aside>
@@ -174,6 +284,7 @@
   <script src="exchange.js"></script>
   <script src="scene.js"></script>
   <script src="studio.js"></script>
+  <script src="analytics.js"></script>
   <script src="tools.js"></script>
   <script type="module" src="scene3d.js"></script>
 </body>

@@ -37,20 +37,32 @@ html(document.body, `<dialog id="view">
   <div class="viewer-shell">
     <aside class="viewer-side">
       <span class="eyebrow">3D VIEWER</span><h2>立体覆盖视图</h2>
-      <p style="font-size:12px;color:#b7c8d8;line-height:1.7">从建筑体量中检查楼板、墙体、路由器与覆盖分布。鼠标左键拖动旋转，右键或 Shift 拖动平移，滚轮缩放。</p>
-      <h3>显示范围</h3>
+      <p class="viewer-copy">从建筑体量中检查楼板、墙体、路由器与覆盖分布。左键旋转，右键或 Shift 平移，滚轮缩放，双击复位。</p>
+      <div id="viewerBand" class="viewer-band"></div>
+      <h3>显示选项</h3>
       <label><input id="solo" type="checkbox">仅显示当前楼层</label>
       <label><input id="walls3" type="checkbox" checked>显示墙体</label>
+      <label><input id="heat3" type="checkbox" checked>显示热力贴图</label>
+      <label><input id="labels3" type="checkbox" checked>显示楼层与设备标签</label>
+      <p id="viewerPose" class="viewer-pose">方位 — · 俯仰 — · 距离 —</p>
       <h3>场景统计</h3>
       <div id="viewerStats"></div>
       <h3>操作</h3>
+      <div class="viewer-presets">
+        <button data-view-preset="iso">轴测</button>
+        <button data-view-preset="top">俯视</button>
+        <button data-view-preset="front">正视</button>
+      </div>
       <button id="reset">复位视角</button>
       <button class="primary" onclick="this.closest('dialog').close()">返回平面编辑</button>
     </aside>
     <div class="viewer-main">
-      <div class="viewer-toolbar"><button onclick="scene3d.reset()">复位</button><button onclick="scene3d.rebuild()">刷新场景</button></div>
+      <button class="viewer-close" onclick="this.closest('dialog').close()" aria-label="关闭三维视图">关闭</button>
+      <div class="viewer-toolbar"><button data-view-preset="iso">轴测</button><button data-view-preset="top">俯视</button><button data-view-preset="front">正视</button><button onclick="scene3d.reset()">复位</button><button onclick="scene3d.rebuild({keepView:true})">刷新</button></div>
       <div id="viewport" aria-label="三维覆盖视图"></div>
-      <div class="viewer-hint">左键旋转 · 右键/Shift 平移 · 滚轮缩放 · 支持触屏双指缩放</div>
+      <div id="viewerSelection" class="viewer-selection" hidden></div>
+      <div class="viewer-hint">左键旋转 · 右键/Shift 平移 · 滚轮缩放 · 双指缩放/平移 · 双击复位 · 点击楼层切换</div>
+      <div id="viewerPoseOverlay" class="viewer-pose-overlay">方位 — · 俯仰 — · 距离 —</div>
     </div>
   </div>
 </dialog>
@@ -212,10 +224,8 @@ $('redo').onclick = () => restore(future, historyList)
 $('three').onclick = async () => {
   if (!f.scale) return alert('请先标定')
   if (!$('view').open) $('view').showModal()
-  if (window.scene3d) { window.scene3d.ensure(); window.scene3d.reset(); await window.scene3d.rebuild() }
+  if (window.scene3d) { window.scene3d.ensure(); await window.scene3d.rebuild({ keepView: false }); window.scene3d.reset() }
 }
-$('reset').onclick = () => window.scene3d?.reset()
-$('solo').onchange = $('walls3').onchange = () => window.scene3d?.rebuild()
 $('report').onclick = report
 $('csv').onclick = () => csv('全楼设备', deviceTable())
 $('lux').onclick = async () => {

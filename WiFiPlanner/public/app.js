@@ -23,7 +23,7 @@ const pct=([a,b])=>b?(100*a/b).toFixed(1)+'%':'—'
 function render(){
  const rooms=compute()
  if(!grid.length)$('coverage').textContent='—'
- $('scope').textContent=(f.rooms.length?'所选房间合计':'整张底图')+' · ≥ '+threshold()+' dBm'
+ $('scope').textContent=(f.rooms.length?'所选房间面积合计':'整张底图面积')+' · ≥ '+threshold()+' dBm'
  $('count').textContent=f.a.length+' 台路由器'
  $('range').textContent=f.rooms.length?'共 '+f.rooms.length+' 间':'使用「房间」框选统计范围'
  $('canvasFloor').textContent=f.name||'未命名楼层'
@@ -42,6 +42,7 @@ function render(){
  }))
  legend()
  paint()
+ window.refreshAnalysis?.()
 }
 function fit(){
  const s=$('stage'),z=Math.min((s.clientWidth-32)/W,(s.clientHeight-32)/H)*zoom
@@ -209,7 +210,7 @@ $('exportBtn').onclick=()=>{
  out.width=Math.max(1200,W);out.height=H+110
  c.fillStyle='white';c.fillRect(0,0,out.width,out.height);c.drawImage(canvas,(out.width-W)/2,60)
  c.fillStyle='#12243d';c.font='bold 24px Microsoft YaHei'
- c.fillText([$('title').textContent,f.name,$('band').value,$('layer').value,$('source').value+' 达标率 '+$('coverage').textContent].join('   ·   '),24,38,out.width-48)
+ c.fillText([$('title').textContent,f.name,$('band').value,$('layer').value,$('source').value+' 面积覆盖率 '+$('coverage').textContent].join('   ·   '),24,38,out.width-48)
  const g=c.createLinearGradient(120,0,360,0),l=$('layer').selectedIndex
  if(l!==3)colors.forEach((rgb,i)=>g.addColorStop(i/4,'rgb('+rgb.join(',')+')'))
 
@@ -240,24 +241,13 @@ action('opt','优化位置','auto',()=>{
    if(v>best){best=v;a[0]=x;a[1]=y}
   }
  }
- tool(0);render();$('note').textContent='达标率 '+before+' → '+$('coverage').textContent+'。已试排房间内的候选位置，请核对实际插座和安装条件。可撤销或重新分配信道。'
+ tool(0);render();$('note').textContent='面积覆盖率 '+before+' → '+$('coverage').textContent+'。已试排房间内的候选位置，请核对实际插座和安装条件。可撤销或重新分配信道。'
 }).style.marginTop='8px'
 
 function syncSaveState(){
  const el=$('saveState')
  if(!el)return
  el.textContent=dirty?'有未保存修改':'已保存';el.classList.toggle('dirty',dirty)
-}
-$('diagnose').onclick=()=>{
- if(!f.scale||!f.rooms.length){$('diagnosticsText').textContent='请先标定图纸并框选至少一个房间，再运行诊断。';return}
- const rooms=compute()||[],weak=f.rooms.map((r,i)=>({name:r[4],ok:rooms[i]?.[0]||0,total:rooms[i]?.[1]||0})).filter(r=>r.total&&r.ok/r.total<.9)
- const ch=new Map();for(const a of f.a){const r=radio(a,band());if(r&&!r.off)ch.set(r.channel,(ch.get(r.channel)||0)+1)}
- const conflicts=[...ch.entries()].filter(([,n])=>n>1).map(([c,n])=>`信道 ${c} 有 ${n} 台`)
- const parts=[]
- parts.push(weak.length?`${weak.length} 个房间低于 90%：${weak.slice(0,3).map(r=>`${r.name} ${(100*r.ok/r.total).toFixed(0)}%`).join('、')}`:'所有统计房间达标率不低于 90%')
- parts.push(conflicts.length?`同频设备：${conflicts.join('、')}`:'当前层没有同信道设备')
- parts.push(f.a.length<2?'建议检查路由器数量与安装位置。':'可打开「立体 3D」核对墙体、层高与点位。')
- $('diagnosticsText').textContent=parts.join('。')
 }
 function syncProjectTitle(){
  const input=$('projectName')

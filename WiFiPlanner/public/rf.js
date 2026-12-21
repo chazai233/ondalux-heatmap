@@ -1,6 +1,7 @@
 // Metric definitions follow ondalux-core metrics.rs and project.rs.
 const bands=['2.4GHz','5GHz','6GHz'], freq=(b,c)=>b===0&&c===14?2484:[2407,5000,5950][b]+5*c
 const radio=(a,b)=>a[4]?.radios[b]??(a[4]?null:{power:a[2],channel:a[3],width:20,gain:0})
+var lastCompute=null
 function elevate(i,key){
  return floors.slice(0,i).reduce((v,l,j)=>v+(key==='height'?l.height??3:floors[j+1].slab??15),0)
 }
@@ -34,6 +35,21 @@ function strength(l,t,b,x,y){
 function signal(a,x,y){
  const t=transmitter(f,f,a,band())
  return t?strength(f,t,band(),x,y):-Infinity
+}
+function transmittersFor(l,b){
+ const li=floors.indexOf(l)
+ return floors.flatMap((q,i)=>q.scale&&Math.abs(i-li)<=(l.local?0:2)?q.a.map((a,ai)=>{
+  const t=transmitter(l,q,a,b)
+  return t?{...t,floor:q,floorIndex:i,apIndex:ai}:null
+ }).filter(Boolean):[])
+}
+function strongestAp(l,b,x,y,tx=transmittersFor(l,b)){
+ let best=null
+ for(const t of tx){
+  const v=strength(l,t,b,x,y)
+  if(!best||v>best.rssi)best={label:'R'+(t.apIndex+1)+(t.floorIndex!==floors.indexOf(l)?' · '+(t.floor.name||t.floorIndex+1+'层'):''),rssi:v,channel:t.r.channel,width:t.r.width,floorIndex:t.floorIndex,apIndex:t.apIndex,floor:t.floor}
+ }
+ return best
 }
 // Lower edge of the occupied block, matching Channel::range.
 function lower(b,{channel:c,width:w}){
@@ -79,7 +95,7 @@ function inverse(points){
  return m.map(row=>row.slice(n))
 }
 function evaluator(l,b,source){
- const tx=floors.flatMap((q,i)=>q.scale&&Math.abs(i-floors.indexOf(l))<=(l.local?0:2)?q.a.map(a=>transmitter(l,q,a,b)).filter(Boolean):[])
+ const tx=transmittersFor(l,b)
  const predict=(x,y)=>metrics(l,b,tx.map(t=>({...t.r,v:strength(l,t,b,x,y)})))
  if(!source)return tx.length?predict:null
  const groups=new Map(),sites=new Map()
@@ -139,7 +155,8 @@ function surface(l,b,s,k,w,h,c){
 }
 function compute(){
  const s=$('source').selectedIndex,k=$('layer').selectedIndex
- const result=surface(f,band(),s,k,W,H,heat)
+ const b=band(),result=surface(f,b,s,k,W,H,heat)
+ lastCompute=result&&{...result,layer:k,source:s,band:b}
  grid=result?.values||[]
  $('coverage').textContent=result?pct(result.all):'—'
  if(!grid.length)$('note').textContent=f.scale?'当前来源或频段没有可用设备或样本。':'请先标定图纸。'
@@ -153,6 +170,11 @@ function legend(){
  $('scope').textContent+=(s===2?' · 实测减预测（百分点）':' · SNR ≥ '+(f.snr??25)+' dB')
 }
 function readout([x,y]){
- const v=grid[clamp(Math.floor(y/H*heat.height),0,heat.height-1)*heat.width+clamp(Math.floor(x/W*heat.width),0,heat.width-1)]
- $('readout').textContent=$('layer').value+' '+v.toFixed(1)+' '+ranges[$('layer').selectedIndex][2]
+ const fn=f.scale&&evaluator(f,band(),$('source').selectedIndex)
+ if(!fn){$('readout').textContent='当前来源没有可计算的信号';return}
+ const m=fn(x,y),b=band(),ap=strongestAp(f,b,x,y)
+ const parts=[`RSSI ${m[0].toFixed(1)} dBm`,`SNR ${m[4].toFixed(1)} dB`,`SINR ${m[5].toFixed(1)} dB`]
+ if(ap)parts.push(`${ap.label} · CH ${ap.channel} / ${ap.width} MHz`)
+ if(m[2])parts.push(`同频干扰 ${m[2]} 台`)
+ $('readout').textContent=parts.join(' · ')
 }
