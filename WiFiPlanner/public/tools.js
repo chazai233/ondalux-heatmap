@@ -51,12 +51,16 @@ $('mapping').onclick=()=>{
  if(v?.length===2&&v.every(i=>materials[i])){pending.forEach(w=>w[4]=v[+(w[5]>=15)]);listWalls()}
 }
 $('accept').onclick=()=>{
- const same=(a,b)=>{
+ const covered=(a,b)=>{
   const tolerance=Math.max(3,Math.min(a[5],b[5])/200/f.scale)
-  return distance(a,b)<=tolerance&&distance(a.slice(2),b.slice(2))<=tolerance
+  return segmentDist(b,a)<=tolerance&&segmentDist(b.slice(2),a)<=tolerance
  }
- record();const n=f.w.length
- for(const w of pending)if(!f.w.some(q=>same(q,w)||same(q,[w[2],w[3],w[0],w[1]])))f.w.push(w)
+ const n=f.w.length,lengthOf=w=>distance(w,w.slice(2))
+ for(const w of pending.slice().sort((a,b)=>lengthOf(b)-lengthOf(a))){
+  if(!lengthOf(w)||f.w.some(q=>covered(q,w)))continue
+  if(f.w.length===n)record()
+  f.w.push(w)
+ }
  $('review').close();tool(0);render();$('note').textContent='合并 '+(f.w.length-n)+' 条墙，可整批撤销。'
 }
 function field(){
