@@ -58,9 +58,9 @@ try{
  check(values.every(Number.isFinite),'射频')
  const q=floors[1],t=()=>transmitter(f,q,q.a[0],1).db,db=t()
  q.slab=25;check(Math.abs(db-t()-10)<.001,'楼板');q.slab=15
- $('three').click();await new Promise(r=>setTimeout(r,500))
- check($('world').querySelectorAll('canvas').length===2&&$('world').children.length>80,'三维')
- $('viewport').dispatchEvent(new WheelEvent('wheel',{deltaY:-50}));check(magnify>1,'缩放');$('reset').click();check(magnify===1,'复位')
+ $('three').click();await new Promise(r=>setTimeout(r,900))
+ check(scene3d.ready&&$('viewport').querySelector('canvas')&&scene3d.root.children.length>12,'三维')
+ const beforeDistance=scene3d.distance;$('viewport').dispatchEvent(new WheelEvent('wheel',{deltaY:-50}));check(scene3d.distance<beforeDistance,'缩放');$('reset').click();check(Math.abs(scene3d.distance-18)<.1,'复位')
  $('view').close()
  const blob=await post('pack',JSON.stringify(toLux()))
  const p=fromLux(await post('unpack',blob))
@@ -73,7 +73,8 @@ try{
  await new Promise(r=>setTimeout(r,100));await detect()
  const row=$('candidates').firstElementChild
  for(const [i,v] of [1160,40,40,40,4,18].entries()){
-  row.children[i].value=v;row.children[i].onchange()
+  const el=row.querySelectorAll('label input,label select')[i]
+  el.value=v;el.oninput()
  }
  $('accept').click();check(f.w.length===n&&f.w.at(-1)[4]===4&&f.w.at(-1)[5]===18,'修订合并')
  const merged=JSON.stringify(f.w)

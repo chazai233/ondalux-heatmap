@@ -1,25 +1,180 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>波图 · WiFi 覆盖规划</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172840;font:14px "Microsoft YaHei",sans-serif}header,nav,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#12243d;color:white;padding:16px 3%}header strong{font-size:19px}header svg{background:#0eb8a1;border-radius:11px;padding:6px}button,select,input{font:inherit;border:1px solid #d5dfe8;color:inherit;background:white;border-radius:8px;padding:8px 12px;max-width:100%}button,select{cursor:pointer}button:hover,.on{background:#e0f6f1;border-color:#0b9687;color:#06796c}header button{color:white;background:#243954;border-color:#40516a}.main{background:#008878;color:white;border-color:transparent}.push{margin-left:auto}main{margin:20px auto;width:95%;max-width:1800px}h2,h3,p{margin:0}h2{font-size:21px}h3{font-size:15px}small,footer,p{font-size:13px;color:#60738b;line-height:1.8}header small{color:#bbcbdd}.layout{display:grid;grid-template-columns:minmax(0,1fr) 266px;gap:16px;margin:16px 0}section,aside{background:white;border:1px solid #dfe6ef;border-radius:14px;overflow:hidden}nav,footer,article{padding:15px}nav{gap:6px;border-bottom:1px solid #dde5ee}nav button{font-size:13px;padding:7px 10px}#stage{height:clamp(320px,48vh,670px);overflow:auto;background:radial-gradient(#d5dfe9 .8px,transparent 1px) 0 0/16px 16px,#f7fafc;display:flex;padding:14px}canvas{margin:auto;touch-action:none;cursor:crosshair;box-shadow:0 3px 16px #2342}footer{border-top:1px solid #dde5ee}i{height:9px;width:140px;border-radius:6px;background:linear-gradient(90deg,#de5262,#ffad45,#f8e986,#81d892,#00a690)}article+article{border-top:1px solid #e4eaf0}article h3{margin-bottom:10px}label{display:flex;justify-content:space-between;align-items:center;margin:9px 0;color:#516580;font-size:13px}label input,label select{width:120px;padding:6px}input[type=range]{accent-color:#008878}b{color:#007e74;font-size:30px}#stats{max-height:230px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}#stats div{display:flex;justify-content:space-between;gap:8px;padding:10px;border-radius:7px;background:#f3f7fa;font-size:13px}#note{background:#edf8f6;color:#16685e;padding:9px 15px}.danger{color:#b83c49}a{color:inherit}#floors{display:flex;gap:6px;flex-wrap:wrap}#floors button{max-width:220px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}dialog{border:none;border-radius:15px;max-width:min(500px,95%);padding:28px;line-height:2}dialog::backdrop{background:#0e254780} @media(max-width:900px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}header small{display:none}}
-canvas{flex:none}#stage{height:clamp(300px,40vh,485px)}#removeRow{margin-top:10px}
-</style><link rel="stylesheet" href="studio.css">
-<header><svg width="37" height="37" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/></svg><strong>波图</strong><small>WiFi 覆盖规划</small><button class="push" id="help">使用说明</button><button id="openBtn">打开项目</button><button id="save">保存项目</button><button class="main" id="exportBtn">↓ 导出热力图</button></header>
-<main><div class="row"><h2 id="title">示例 · 创意中心</h2><div id="floors"></div><button id="addFloor">＋ 添加楼层</button><button class="push" id="newBtn">新建项目</button><button class="main" id="importBtn">导入图纸</button></div>
-<div class="layout"><section><nav id="tools"><button>↖ 选择</button><button>＋ 路由器</button><button>╱ 墙体</button><button>▧ 房间</button><button>↔ 标定</button><button id="undo" class="push">↶ 撤销</button><button id="minus">−</button><button id="zoom">适应</button><button id="plus">＋</button></nav>
-<p id="note"></p><div id="stage"><canvas id="map"></canvas></div>
-<footer><span id="low">-85</span><i></i><span id="high">-45 dBm</span><span class="push" id="readout">移动鼠标查看信号</span></footer>
-<article><h3 class="row">房间达标率 <small id="range"></small></h3><div id="stats"></div></article></section>
-<aside><article><h3>覆盖达标率</h3><div class="row"><b id="coverage">—</b><small class="push" id="count"></small></div><p id="scope"></p>
-<label>频段<select id="band"><option>2.4 GHz</option><option selected>5 GHz</option><option>6 GHz</option></select></label>
-<label>显示图层<select id="layer"><option>信号强度</option><option>达标区域</option><option>信道重叠</option><option>仅看底图</option><option>信噪比 SNR</option><option>信干噪比 SINR</option><option>可见 AP 数</option></select></label>
-<label>达标值 dBm<input type="number" id="target" value="-67" min="-95" max="-35"></label>
-<label>热力图透明度<input type="range" id="opacity" value="35"></label></article>
-<article><h3 id="selection">设备设置</h3>
-<div id="device"><label>功率 dBm<input type="number" id="power" min="0" max="35" value="20"></label><label>信道<select id="channel"></select></label><button id="auto">自动分配信道</button></div>
-<div id="wall" hidden><label>材料<select id="material"></select></label><label>厚度 cm<input id="thick" type="number" min="1" max="150" value="20"></label><p id="loss"></p></div>
-<div id="room" hidden><label>房间名称<input id="roomName"></label></div><p id="removeRow"><button class="danger" id="removeBtn">删除选中项</button></p></article>
-<article><h3>楼层设置</h3><label>楼层名称<input id="floorName"></label><p id="scale"></p><button id="drop">移除楼层</button></article></aside></div>
-<p>本机运行 · 预测结果仅供规划，请以现场实测为准。基于 <a href="https://github.com/chazai233/ondalux-heatmap" target="_blank" rel="noopener">Ondalux Heatmap</a> 传播模型与材料库 · <a href="LICENSE.txt" target="_blank">MIT 许可</a></p></main>
-<input type="file" id="file" hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.dxf,.dwg"><input type="file" id="project" hidden accept=".json,.lux,.hcraft">
-<dialog id="guide"><h2>从平面图开始</h2><ol><li>新建项目后导入平面图，PDF 可逐页建层。CAD 请用模型空间的单层图。标定后选择自动识墙并检查候选线。</li><li>选择「标定」，点击已知长度的两端并输入米数。用「墙体」逐段描墙，再用「房间」框选需要统计的区域。</li><li>添加路由器，用「选择」拖动设备或点击墙线和房间中心。放大后可滚动查看。按 Esc 取消绘制。</li><li>按当前频段计算上下各两层，达标要求同时满足信号与信噪比。信道为规划示例，须核对当地许可与设备支持。</li><li>「保存项目」下载包含图纸的 JSON，下次用「打开项目」恢复。刷新前请先保存。导出 PNG 只含当前楼层。</li></ol><button class="main" onclick="this.parentNode.close()">开始规划</button></dialog>
-<script src="app.js"></script><script src="rf.js"></script><script src="exchange.js"></script><script src="scene.js"></script><script src="studio.js"></script><script src="tools.js"></script></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>波图 · WiFi 无线网络规划工作台</title>
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/>
+        </svg>
+        <div><strong>波图</strong><span>无线网络规划工作台</span></div>
+      </div>
+      <div class="project-heading">
+        <span class="eyebrow">当前项目</span>
+        <div class="project-title-line"><h1 id="title">示例 · 创意中心</h1><span id="saveState" class="save-state">已保存</span></div>
+      </div>
+      <div class="top-actions">
+        <button id="help" class="icon-button" title="使用说明" aria-label="使用说明">?</button>
+        <span class="top-divider"></span>
+        <button id="openBtn">打开项目</button>
+        <button id="save">保存项目</button>
+        <button id="lux">另存 .lux</button>
+        <button id="csv">设备清单</button>
+        <button class="primary" id="exportBtn">导出热力图</button>
+      </div>
+    </header>
+
+    <div class="subbar">
+      <div class="floorbar">
+        <span class="subbar-label">楼层</span>
+        <div id="floors"></div>
+        <button id="addFloor" class="subtle">＋ 添加楼层</button>
+      </div>
+      <div class="project-actions">
+        <button id="newBtn" class="subtle">新建项目</button>
+        <button class="secondary" id="importBtn">导入图纸</button>
+      </div>
+    </div>
+
+    <main class="workbench">
+      <aside class="rail">
+        <div class="rail-heading">绘图工具</div>
+        <nav id="tools" aria-label="绘图工具">
+          <button class="on" title="选择、移动和编辑对象"><span class="tool-icon">↖</span><span>选择</span></button>
+          <button title="在平面图上放置无线路由器"><span class="tool-icon">＋</span><span>路由器</span></button>
+          <button title="逐段绘制墙体"><span class="tool-icon">╱</span><span>墙体</span></button>
+          <button title="框选需要统计覆盖率的房间"><span class="tool-icon">▧</span><span>房间</span></button>
+          <button title="用已知长度标定图纸比例"><span class="tool-icon">↔</span><span>标定</span></button>
+          <div class="rail-divider"></div>
+          <div class="zoom-grid">
+            <button id="undo" title="撤销 (Ctrl+Z)">↶ 撤销</button>
+            <button id="minus" title="缩小">−</button>
+            <button id="zoom" title="适应画布">适应</button>
+            <button id="plus" title="放大">＋</button>
+          </div>
+        </nav>
+        <div class="rail-footer"><span class="pulse-dot"></span>本机离线计算</div>
+      </aside>
+
+      <section class="workspace">
+        <div class="kpi-strip">
+          <div class="kpi kpi-main">
+            <span>覆盖达标率</span>
+            <div><b id="coverage">—</b><small id="count"></small></div>
+            <p id="scope"></p>
+          </div>
+          <div class="kpi"><span>平均信号</span><strong id="avgSignal">—</strong><small>当前频段</small></div>
+          <div class="kpi"><span>最弱房间</span><strong id="weakRoom">—</strong><small id="weakRoomSub">—</small></div>
+          <div class="kpi"><span>资产</span><strong id="assetCount">—</strong><small id="roomCount">—</small></div>
+        </div>
+
+        <div class="canvas-card">
+          <div class="canvas-head">
+            <div><span class="eyebrow">2D 平面</span><strong id="canvasFloor">—</strong></div>
+            <div class="canvas-meta"><span id="readout">移动鼠标查看信号</span><span id="scaleLabel"></span></div>
+          </div>
+          <div id="stage"><canvas id="map"></canvas></div>
+          <div class="legend-bar">
+            <div class="legend-scale"><span id="low">-85</span><i></i><span id="high">-45 dBm</span></div>
+            <p id="note"></p>
+          </div>
+        </div>
+
+        <div class="bottom-card">
+          <div class="panel-heading">
+            <div><span class="eyebrow">区域分析</span><h3>房间覆盖</h3></div>
+            <span id="range"></span>
+          </div>
+          <div id="stats"></div>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <div class="inspector-tabs" role="tablist" aria-label="参数面板">
+          <button class="active" data-tab="layer">显示</button>
+          <button data-tab="device">设备</button>
+          <button data-tab="building">楼宇</button>
+        </div>
+        <div class="inspector-content">
+          <section data-panel="layer">
+            <div class="section-heading"><h3>显示与指标</h3><p>切换预测来源、频段与热力图层</p></div>
+            <label>数据来源<select id="source"><option>规划预测</option><option>实测插值</option><option>实测减预测</option><option>模拟样本</option></select></label>
+            <label>频段<select id="band"><option>2.4 GHz</option><option selected>5 GHz</option><option>6 GHz</option></select></label>
+            <label>显示图层<select id="layer"><option>信号强度</option><option>达标区域</option><option>信道重叠</option><option>仅看底图</option><option>信噪比 SNR</option><option>信干噪比 SINR</option><option>可见 AP 数</option></select></label>
+            <label>达标值 dBm<input type="number" id="target" value="-67" min="-95" max="-35"></label>
+            <label>热力图透明度<input type="range" id="opacity" value="35"></label>
+            <div class="diagnostic-card">
+              <span>方案健康度</span>
+              <p id="diagnosticsText">运行诊断，检查弱覆盖房间、信道冲突和设备分布。</p>
+              <button id="diagnose" class="secondary wide">运行方案诊断</button>
+            </div>
+          </section>
+
+          <section data-panel="device" hidden>
+            <div class="section-heading"><h3 id="selection">设备设置</h3><p>选择平面图中的路由器、墙体或房间进行编辑</p></div>
+            <div id="device">
+              <label>功率 dBm<input type="number" id="power" min="0" max="35" value="20"></label>
+              <label>信道<select id="channel"></select></label>
+              <button id="auto" class="secondary wide">自动分配信道</button>
+            </div>
+            <div id="wall" hidden>
+              <label>材料<select id="material"></select></label>
+              <label>厚度 cm<input id="thick" type="number" min="1" max="150" value="20"></label>
+              <p id="loss" class="inline-note"></p>
+            </div>
+            <div id="room" hidden>
+              <label>房间名称<input id="roomName"></label>
+            </div>
+            <p id="removeRow"><button class="danger wide" id="removeBtn">删除选中项</button></p>
+          </section>
+
+          <section data-panel="building" hidden>
+            <div class="section-heading"><h3>楼层设置</h3><p>标定比例、层高与跨楼层传播参数</p></div>
+            <label>楼层名称<input id="floorName"></label>
+            <p id="scale" class="inline-note"></p>
+            <button id="drop" class="danger wide">移除当前楼层</button>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="app-footer">
+      <span>预测结果仅供规划，请以现场实测为准。</span>
+      <span>基于 <a href="https://github.com/chazai233/ondalux-heatmap" target="_blank" rel="noopener">Ondalux Heatmap</a> 传播模型与材料库 · <a href="LICENSE.txt" target="_blank">MIT 许可</a></span>
+    </footer>
+  </div>
+
+  <input type="file" id="file" hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.dxf,.dwg">
+  <input type="file" id="project" hidden accept=".json,.lux,.hcraft">
+
+  <dialog id="guide" class="guide-dialog">
+    <div class="guide-head">
+      <div><span class="eyebrow">快速上手</span><h2>从图纸到覆盖报告</h2></div>
+      <button class="icon-button" onclick="this.closest('dialog').close()" aria-label="关闭">×</button>
+    </div>
+    <div class="guide-steps">
+      <article><b>01</b><h3>导入并标定图纸</h3><p>支持 PNG、JPG、WebP、PDF、DXF 与 DWG。新建楼层后导入平面图，再用「标定」点击已知长度的两端并输入实际米数。</p></article>
+      <article><b>02</b><h3>识别或描绘墙体</h3><p>「自动识墙」会从 PDF 矢量路径或图纸图像中提取候选墙。确认前可以逐条修改坐标、材料、厚度，也可以手动画墙或删除误判。</p></article>
+      <article><b>03</b><h3>布置路由器与房间</h3><p>选择设备库型号后在平面图放置路由器。用「房间」框选统计区域，拖动路由器会实时重算信号、SNR、SINR 与信道干扰。</p></article>
+      <article><b>04</b><h3>三维检查与现场勘测</h3><p>「立体视图」可旋转、平移、缩放并分层查看墙体、热力图和路由器。现场勘测可导入 CSV、手工记录或调用本机网卡扫描。</p></article>
+      <article><b>05</b><h3>导出方案成果</h3><p>保存 JSON 可完整恢复项目，另存 .lux 便于与原版 Ondalux 交换。报告包含封面、逐层指标、房间覆盖表、设备表和风险提示。</p></article>
+    </div>
+    <div class="guide-foot"><span>快捷键：Esc 取消操作 · Delete 删除选中 · Ctrl+Z 撤销 · Ctrl+Y 重做</span><button class="primary" onclick="this.closest('dialog').close()">开始规划</button></div>
+  </dialog>
+
+  <script src="app.js"></script>
+  <script src="rf.js"></script>
+  <script src="exchange.js"></script>
+  <script src="scene.js"></script>
+  <script src="studio.js"></script>
+  <script src="tools.js"></script>
+  <script type="module" src="scene3d.js"></script>
+</body>
+</html>

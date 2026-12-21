@@ -21,21 +21,109 @@ def detect(data, page, sensitivity):
     h,w = image.shape
     ratio = min(1,3000/max(h,w))
     image = cv.resize(image,None,fx=ratio,fy=ratio,interpolation=cv.INTER_AREA)
-    mask = cv.threshold(image, min(235,80+sensitivity*1.55),255,cv.THRESH_BINARY_INV)[1]
-    dist = cv.distanceTransform(mask,cv.DIST_L2,5)
-    minimum = max(12,int(max(mask.shape)*(.085-sensitivity*.00072)))
-    # Trace center ridges, retaining one-pixel vector strokes.
-    ridge = ((dist>0)&(dist>=cv.dilate(dist,np.ones((3,3),np.uint8))-.05)).astype('uint8')*255
-    lines = cv.HoughLinesP(ridge,1,np.pi/360,max(9,minimum//3),
-                           minLineLength=minimum,maxLineGap=max(2,minimum//10))
-    walls = []
+    # Otsu adapts to clean CAD exports, while the cap avoids turning light
+    # grey fills or antialiasing into walls.
+    otsu = cv.threshold(image, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU)[0]
+    threshold = int(min(225, max(70, min(otsu, 85 + sensitivity * 1.55))))
+    mask = cv.threshold(image, threshold, 255, cv.THRESH_BINARY_INV)[1]
+
+    # CAD plans usually draw a wall as two thin parallel lines. Close small
+    # gaps along both axes so the distance transform sees one solid band.
+    # Keep the original mask too: single-stroke vector walls still work.
+    kernel_h = cv.getStructuringElement(cv.MORPH_RECT, (9, 1))
+    kernel_v = cv.getStructuringElement(cv.MORPH_RECT, (1, 9))
+    filled = cv.morphologyEx(mask, cv.MORPH_CLOSE, kernel_h)
+    filled = cv.morphologyEx(filled, cv.MORPH_CLOSE, kernel_v)
+    mask = cv.bitwise_or(mask, filled)
+
+    dist = cv.distanceTransform(mask, cv.DIST_L2, 5)
+    # Trace the centre ridge of both thin strokes and filled double lines.
+    ridge = ((dist > 0) & (dist >= cv.dilate(dist, np.ones((3, 3), np.uint8)) - .05)).astype('uint8') * 255
+    # Hough with fine angular resolution catches diagonals as well as axis
+    # aligned walls. minLineLength follows the same sensitivity control as
+    # the original detector.
+    minimum = max(10, int(max(mask.shape) * (.095 - sensitivity * .00078)))
+    lines = cv.HoughLinesP(
+        ridge, 1, np.pi / 360, max(9, minimum // 3),
+        minLineLength=minimum, maxLineGap=max(2, minimum // 12)
+    )
+
+    raw = []
     if lines is not None:
-        for x,y,a,b in lines[:1500,0]:
-            samples = dist[np.linspace(y,b,21).round().astype(int),np.linspace(x,a,21).round().astype(int)]
-            if np.count_nonzero(samples)<16:
+        for x, y, a, b in lines[:2200, 0]:
+            # Reject short stray marks, then require ink along most of the
+            # proposed segment. This removes text, furniture and circle chords.
+            length = float(np.hypot(a - x, b - y))
+            if length < minimum:
                 continue
-            walls.append([float(t/ratio) for t in (x,y,a,b,max(1,2*np.median(samples)-1))])
-    return dict(vector=vector,walls=walls)
+            xs = np.linspace(x, a, 25).round().astype(int)
+            ys = np.linspace(y, b, 25).round().astype(int)
+            samples = dist[ys, xs]
+            coverage = float(np.count_nonzero(samples)) / len(samples)
+            if coverage < .68:
+                continue
+            thick = max(1.0, float(2 * np.median(samples) - 1))
+            # Extremely thick blobs are usually filled symbols, not walls.
+            if thick > max(48, max(mask.shape) * .055):
+                continue
+            raw.append((float(x), float(y), float(a), float(b), thick, length))
+
+    # Merge nearly collinear pieces. Only close gaps are joined so doorways
+    # and intentional wall breaks remain open.
+    raw.sort(key=lambda q: q[5], reverse=True)
+    merged = []
+    for x, y, a, b, thick, length in raw:
+        dx, dy = a - x, b - y
+        norm = max(1.0, float(np.hypot(dx, dy)))
+        ux, uy = dx / norm, dy / norm
+        best = None
+        for i, q in enumerate(merged):
+            qx, qy, qa, qb, qt, ql = q
+            # angle between unit vectors
+            qdx, qdy = qa - qx, qb - qy
+            qn = max(1.0, float(np.hypot(qdx, qdy)))
+            angle = abs(ux * qdy / qn - uy * qdx / qn)
+            if angle > .055:
+                continue
+            # endpoint distance to the other line
+            def point_line(px, py, ax, ay, bx, by):
+                vx, vy = bx - ax, by - ay
+                t = max(0.0, min(1.0, ((px - ax) * vx + (py - ay) * vy) / max(1e-6, vx * vx + vy * vy)))
+                return float(np.hypot(px - (ax + t * vx), py - (ay + t * vy)))
+            d1 = point_line(x, y, qx, qy, qa, qb)
+            d2 = point_line(a, b, qx, qy, qa, qb)
+            if max(d1, d2) > max(3.0, thick * .8):
+                continue
+            # Gap along the dominant axis
+            px = sorted([x, a, qx, qa])
+            py = sorted([y, b, qy, qb])
+            gap = min(px[2] - px[1], py[2] - py[1])
+            if gap > max(12.0, max(mask.shape) * .012):
+                continue
+            score = d1 + d2 + gap * .05
+            if best is None or score < best[0]:
+                best = (score, i)
+        if best is not None:
+            i = best[1]
+            qx, qy, qa, qb, qt, ql = merged[i]
+            pts = [(x, y), (a, b), (qx, qy), (qa, qb)]
+            # choose the two farthest endpoints along the segment direction
+            mx, my = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
+            pts.sort(key=lambda p: (p[0] - mx) * ux + (p[1] - my) * uy)
+            p1, p2 = pts[0], pts[-1]
+            merged[i] = (p1[0], p1[1], p2[0], p2[1], max(thick, qt), float(np.hypot(p2[0] - p1[0], p2[1] - p1[1])))
+        else:
+            merged.append((x, y, a, b, thick, length))
+
+    walls = []
+    for x, y, a, b, thick, length in merged:
+        if length < minimum:
+            continue
+        # Normalize direction for stable downstream deduplication.
+        if a < x - .5 or (abs(a - x) <= .5 and b < y):
+            x, y, a, b = a, b, x, y
+        walls.append([float(t / ratio) for t in (x, y, a, b, thick)])
+    return dict(vector=vector, walls=walls[:1800], threshold=threshold, sensitivity=int(sensitivity))
 
 def unpack(data):
     with zipfile.ZipFile(io.BytesIO(data)) as z:

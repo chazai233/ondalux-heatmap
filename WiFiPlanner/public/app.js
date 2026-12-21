@@ -5,7 +5,7 @@ materials.forEach(m=>$('material').add(new Option(m[0])))
 const channels=[Array.from({length:14},(_,i)=>i+1),
  [36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165,169,173,177],
  Array.from({length:59},(_,i)=>4*i+1)]
-let floors=[],f,img,mode=0,sel,anchor,drag,zoom=1,historyList=[],dirty=false,job=0,grid=[],W,H
+var floors=[],f,img,mode=0,sel,anchor,drag,zoom=1,historyList=[],dirty=false,job=0,grid=[],W,H
 const clamp=(x,l,h)=>Math.min(h,Math.max(l,x)),band=()=>f.band??1,threshold=()=>f.target??-67
 function loss([,,,,m,t]){
  const row=materials[m],ref=row[4]
@@ -26,9 +26,18 @@ function render(){
  $('scope').textContent=(f.rooms.length?'所选房间合计':'整张底图')+' · ≥ '+threshold()+' dBm'
  $('count').textContent=f.a.length+' 台路由器'
  $('range').textContent=f.rooms.length?'共 '+f.rooms.length+' 间':'使用「房间」框选统计范围'
+ $('canvasFloor').textContent=f.name||'未命名楼层'
+ $('assetCount').textContent=f.a.length+' 台 / '+f.w.length+' 墙'
+ $('roomCount').textContent=f.rooms.length+' 个统计区域'
+ const avg=grid.length?grid.reduce((s,v)=>s+v,0)/grid.length:-Infinity
+ $('avgSignal').textContent=Number.isFinite(avg)?avg.toFixed(1)+' dBm':'—'
+ let weak=null
+ if(rooms)for(const [i,r] of f.rooms.entries())if(r[1]&&(!weak||rooms[i][0]/rooms[i][1]<weak[0]/weak[1]))weak=rooms[i]
+ $('weakRoom').textContent=weak&&weak[1]?pct(weak):'—'
+ $('weakRoomSub').textContent=weak&&weak[1]?(f.rooms.find((r,j)=>rooms[j]===weak)?.[4]||'当前层'):'—'
  $('stats').replaceChildren(...f.rooms.map((r,i)=>{
   const el=document.createElement('div'),v=document.createElement('strong')
-  v.textContent=rooms?pct(rooms[i]):'—';v.style.color=rooms&&rooms[i][0]<rooms[i][1]*.9?'#c06329':'#008878'
+  v.textContent=rooms?pct(rooms[i]):'—';if(rooms&&rooms[i][0]<rooms[i][1]*.9)v.classList.add('warn')
   el.append(r[4],v);el.onclick=()=>{tool(0);select(r)};el.style.cursor='pointer';return el
  }))
  legend()
@@ -105,6 +114,7 @@ async function show(next){
   const el=document.createElement('button');el.textContent=fl.name;el.classList.toggle('on',fl===f)
   el.onclick=()=>{show(fl)};return el
  }))
+ $('canvasFloor').textContent=f.name||'未命名楼层'
  $('floorName').value=f.name;$('band').selectedIndex=band();$('target').value=threshold()
  $('scale').textContent=f.scale?'图宽 '+(W*f.scale).toFixed(2)+' 米 · '+(1/f.scale).toFixed(1)+' 像素/米':'请先标定图纸'
  syncFloor();updateChannels();tool(f.scale?0:4);fit();render()
@@ -190,7 +200,7 @@ $('drop').onclick=()=>{if(floors.length===1)return alert('项目至少保留一�
 function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click()}
 $('save').onclick=()=>{
  const name=$('title').textContent,url=URL.createObjectURL(new Blob([JSON.stringify({name,floors,version:2,materials,active:floors.indexOf(f)})],{type:'application/json'}))
- download(url,name+'.json');setTimeout(()=>URL.revokeObjectURL(url),30000);dirty=false
+ download(url,name+'.json');setTimeout(()=>URL.revokeObjectURL(url),30000);dirty=false;syncSaveState()
 }
 $('exportBtn').onclick=()=>{
  if(!grid.length)return alert('请先标定并放置路由器')
@@ -233,8 +243,42 @@ action('opt','优化位置','auto',()=>{
  tool(0);render();$('note').textContent='达标率 '+before+' → '+$('coverage').textContent+'。已试排房间内的候选位置，请核对实际插座和安装条件。可撤销或重新分配信道。'
 }).style.marginTop='8px'
 
+function syncSaveState(){
+ const el=$('saveState')
+ if(!el)return
+ el.textContent=dirty?'有未保存修改':'已保存';el.classList.toggle('dirty',dirty)
+}
+$('diagnose').onclick=()=>{
+ if(!f.scale||!f.rooms.length){$('diagnosticsText').textContent='请先标定图纸并框选至少一个房间，再运行诊断。';return}
+ const rooms=compute()||[],weak=f.rooms.map((r,i)=>({name:r[4],ok:rooms[i]?.[0]||0,total:rooms[i]?.[1]||0})).filter(r=>r.total&&r.ok/r.total<.9)
+ const ch=new Map();for(const a of f.a){const r=radio(a,band());if(r&&!r.off)ch.set(r.channel,(ch.get(r.channel)||0)+1)}
+ const conflicts=[...ch.entries()].filter(([,n])=>n>1).map(([c,n])=>`信道 ${c} 有 ${n} 台`)
+ const parts=[]
+ parts.push(weak.length?`${weak.length} 个房间低于 90%：${weak.slice(0,3).map(r=>`${r.name} ${(100*r.ok/r.total).toFixed(0)}%`).join('、')}`:'所有统计房间达标率不低于 90%')
+ parts.push(conflicts.length?`同频设备：${conflicts.join('、')}`:'当前层没有同信道设备')
+ parts.push(f.a.length<2?'建议检查路由器数量与安装位置。':'可打开「立体 3D」核对墙体、层高与点位。')
+ $('diagnosticsText').textContent=parts.join('。')
+}
+function syncProjectTitle(){
+ const input=$('projectName')
+ if(input){$('title').textContent=input.value.trim()||'未命名项目'}
+}
+function syncFloorNameFromCard(){
+ $('canvasFloor').textContent=f.name||'未命名楼层'
+}
+$('title').onclick=()=>{
+ if($('title').querySelector('input'))return
+ const input=document.createElement('input'),current=$('title').textContent
+ input.id='projectName';input.value=current
+ input.style.cssText='min-width:240px;height:32px;color:#142033'
+ $('title').textContent='';$('title').append(input);input.focus();input.select()
+ input.onkeydown=e=>{if(e.key==='Enter'){syncProjectTitle();dirty=true}}
+ input.onblur=()=>{syncProjectTitle();dirty=true;syncSaveState()}
+}
+
 const dataURL=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})
 $('openBtn').onclick=()=>{if(proceed())$('project').click()}
 $('importBtn').onclick=()=>$('file').click()
 onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
 onresize=()=>{if(W)fit()}
+setInterval(syncSaveState,500)

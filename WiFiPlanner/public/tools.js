@@ -1,30 +1,54 @@
-let pending=[],revision=0
-function drawPreview(highlight){
+let pending=[],revision=0,activeWall=null
+function drawPreview(highlight=activeWall){
  const c=$('preview'),g=c.getContext('2d')
  c.width=W;c.height=H
- g.fillStyle='white';g.fillRect(0,0,W,H);g.globalAlpha=.5;g.drawImage(img,0,0);g.globalAlpha=1
- for(const w of pending){
+  g.fillStyle='white';g.fillRect(0,0,W,H);g.globalAlpha=.72;g.drawImage(img,0,0);g.globalAlpha=1
+ for(const [i,w] of pending.entries()){
   g.strokeStyle=w===highlight?'#ed2350':w[5]>=15?'#e37614':'#1665cb'
-  g.lineWidth=Math.max(W/450,w[5]/100/f.scale)
+  g.lineWidth=Math.max(W/450,w[5]/100/f.scale)*(w===highlight?1.8:1)
+  g.globalAlpha=w===highlight?1:.88
   g.beginPath();g.moveTo(w[0],w[1]);g.lineTo(w[2],w[3]);g.stroke()
+  g.globalAlpha=1
+  const mx=(w[0]+w[2])/2,my=(w[1]+w[3])/2
+  g.fillStyle='#10243e';g.beginPath();g.arc(mx,my,Math.max(10,W/120),0,Math.PI*2);g.fill()
+  g.fillStyle='#fff';g.font='bold '+Math.max(10,W/125)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,mx,my)
  }
 }
 function listWalls(){
  $('candidates').replaceChildren()
+ const fields=[
+  ['x1','起点 X'],['y1','起点 Y'],['x2','终点 X'],['y2','终点 Y'],
+  ['material','材质'],['thick','厚度 cm']
+ ]
  for(const [i,w] of pending.entries()){
-  const row=make('div');row.textContent=i+1;row.onmouseenter=()=>drawPreview(w)
-  for(let j=0;j<6;j++){
-   const el=make(j===4?'select':'input')
-   if(j===4)el.replaceChildren(...materials.map((m,i)=>new Option(m[0],i)))
-   else el.type='number'
+  const card=make('div'),head=make('div'),tools=make('div')
+  card.className='candidate';card.dataset.index=i
+  head.className='candidate-tools'
+  const badge=make('b');badge.textContent='墙 '+(i+1)
+  const type=make('span');type.textContent=w[5]>=15?'厚墙':'薄墙';type.style.color=w[5]>=15?'#bd6b13':'#1761b4';type.style.fontSize='11px'
+  const length=make('span');length.textContent=(distance(w,w.slice(2))*f.scale).toFixed(2)+' m';length.style.cssText='font-size:11px;color:#66758a'
+  const edit=make('button');edit.textContent='定位';edit.onclick=()=>{activeWall=w;drawPreview(w);$('preview').scrollIntoView({block:'center'})}
+  const remove=make('button');remove.textContent='剔除';remove.className='danger';remove.onclick=()=>{pending.splice(i,1);activeWall=null;listWalls()}
+  const materialSummary=make('span');materialSummary.textContent=materials[w[4]]?.[0]||'';materialSummary.style.cssText='font-size:10px;color:#8190a2'
+  head.append(badge,type,length,materialSummary,edit,remove)
+  card.append(head)
+  for(const [j,[key,label]] of fields.entries()){
+   const field=make('label'),el=make(j===4?'select':'input')
+   field.append(document.createTextNode(label))
+   if(j===4)el.replaceChildren(...materials.map((m,n)=>new Option(m[0],n)))
+   else {el.type='number';el.step=j===5?'1':j===4?'1':j>=4?'1':'1'}
    el.value=w[j]
-   el.onchange=()=>{w[j]=clamp(+el.value,j===5?1:0,j===5?150:j===4?materials.length-1:j%2?H:W);el.value=w[j];drawPreview(w)}
-   row.append(el)
+   el.setAttribute('aria-label',label)
+   el.oninput=()=>{
+     const val=clamp(+el.value,j===5?1:0,j===5?150:j===4?materials.length-1:j%2?H:W)
+     if(Number.isFinite(val)){w[j]=val;if(j===4){w.length=6;materialSummary.textContent=materials[val][0]}activeWall=w;drawPreview(w);length.textContent=(distance(w,w.slice(2))*f.scale).toFixed(2)+' m';type.textContent=w[5]>=15?'厚墙':'薄墙'}
+   }
+   field.append(el);card.append(field)
   }
-  const remove=make('button');remove.textContent='剔除';remove.onclick=()=>{pending.splice(i,1);listWalls()}
-  row.append(remove);$('candidates').append(row)
+  card.onmouseenter=()=>{activeWall=w;drawPreview(w)}
+  $('candidates').append(card)
  }
- drawPreview()
+ drawPreview(activeWall)
 }
 async function detect(){
  if(!f.img||!f.scale)return alert('先导入底图并标定')
@@ -40,7 +64,7 @@ async function detect(){
    const t=clamp(Math.round(w[4]*f.scale*100),1,150)
    return [...w.slice(0,4).map(Math.round),t>=15?5:1,t]
   })
-  $('origin').textContent=(result.vector?'PDF 矢量路径':'图像墨迹')+' · '+pending.length+' 条'
+  $('origin').textContent=(result.vector?'PDF 矢量路径':'图像墨迹')+' · '+pending.length+' 条候选 · 阈值 '+(result.threshold??'—')
   listWalls();$('accept').disabled=false
  }catch{$('origin').textContent='识别失败，请检查 PDFium、OpenCV 和文件大小'}
 }
@@ -63,6 +87,7 @@ $('accept').onclick=()=>{
  }
  $('review').close();tool(0);render();$('note').textContent='合并 '+(f.w.length-n)+' 条墙，可整批撤销。'
 }
+$('review').onclose=()=>{revision++;activeWall=null}
 function field(){
  const rows=errors(f,band())
  $('summary').textContent=summary(rows)
