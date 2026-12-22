@@ -1,0 +1,51 @@
+/* Light theme (default): white window on a pale blue-grey stage, bright cyan accent, pill controls,
+   mono readouts. Navy / teal / white, no purple. Dark variant lives in theme-dark.css. */
+:root{--sky:#1596dc;--sky-soft:#e3f3fc;--mono:ui-monospace,"JetBrains Mono","Cascadia Mono",Consolas,monospace;--radius:16px}
+body{background:#eef3f8}
+.topbar{background:#fff!important;color:#10243e!important;border-bottom:1px solid #dbe4ee!important}
+.brand{border-right-color:#dbe4ee!important}
+.brand strong,.project-title-line h1{color:#0d1f33}
+.brand svg{background:linear-gradient(145deg,#1a8fd0,#0ea58f)!important;color:#fff!important;border-radius:11px;padding:7px}
+.save-state{background:#e6f7f3!important;color:#087f73!important;border:1px solid #bfe8df;border-radius:999px;font-family:var(--mono);font-size:11px}
+.modes{background:#eef3f8;border:1px solid #dbe4ee;border-radius:999px;padding:3px}
+.modes button{border-radius:999px!important;color:#3f566b!important;height:34px}
+.modes button.active{background:#0d1f33!important;color:#fff!important}
+.modes button:hover:not(.active){background:#e1eaf3!important;color:#0d1f33!important}
+.topbar .top-actions button:not(.primary):not(.icon-button){color:#2b4258!important;border-radius:999px}
+.topbar .top-actions button:not(.primary):not(.icon-button):hover{background:#e8eff6!important;color:#0d1f33!important}
+#exportBtn{background:#0d1f33!important;color:#fff!important;border-radius:999px!important;font-weight:700}
+#exportBtn:hover{background:var(--sky)!important}
+.subbar{background:#f8fafc!important;border-bottom:1px solid #dbe4ee!important}
+.subbar button{border-radius:999px!important}
+#floors button.on{background:#0d1f33!important;color:#fff!important}
+.rail{background:#fff!important;border-right:1px solid #dbe4ee!important}
+#tools>button{color:#3f566b!important;border-radius:12px}
+#tools>button.on{background:var(--sky)!important;color:#fff!important}
+#tools>button:hover:not(.on){background:#e8eff6!important;color:#0d1f33!important}
+.canvas-card{border-radius:20px!important;overflow:hidden;border:1px solid #dbe4ee!important;box-shadow:0 12px 36px #1a3a5a14}
+.canvas-head .eyebrow,.canvas-meta,.canvas-meta span{font-family:var(--mono);letter-spacing:.04em;font-size:12px}
+.canvas-head button{border-radius:999px!important}
+#stage{background:
+  linear-gradient(#10243e0d 1px,transparent 1px) 0 0/32px 32px,
+  linear-gradient(90deg,#10243e0d 1px,transparent 1px) 0 0/32px 32px,
+  radial-gradient(ellipse at 50% 40%,#fff 0,#e6eef6 80%)!important}
+#stage canvas{border-radius:10px!important;box-shadow:0 0 0 1px #10243e22,0 22px 50px #1a3a5a2e!important}
+.legend-bar .legend-scale,.legend-bar .legend-scale span,.legend-bar #note,.legend-bar #scope{font-family:var(--mono);font-size:11.5px!important}
+.legend-scale i{border-radius:3px!important}
+.legend-scale .cbar b:first-child{margin-left:2px}
+.band-picker{border-radius:999px!important}
+.band-picker button{border-radius:999px!important}
+.band-picker [aria-pressed=true]{background:#0d1f33!important;color:#fff!important}
+input[type=range]{accent-color:var(--sky)!important}
+.inspector-tabs [aria-selected=true]{color:#0c7fba!important;border-color:var(--sky)!important}
+.eyebrow,.kpi>span{font-family:var(--mono)!important;letter-spacing:.06em}
+.kpi,.diagnostic-card,.bottom-card,.analysis-center{border-radius:16px!important}
+.viewer-shell{border-radius:20px;overflow:hidden}
+.viewer-toolbar,.viewer-close{border-radius:999px!important}
+.viewer-toolbar button{border-radius:999px!important}
+.viewer-hint{font-family:var(--mono)}
+::selection{background:#1596dc44}
+/* theme toggle */
+#themeToggle{width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:999px;font-size:16px;line-height:1}
+.topbar .icon-button{color:#2b4258!important;background:#eef3f8!important;border:1px solid #dbe4ee!important}
+.topbar .icon-button:hover{background:#e1eaf3!important}

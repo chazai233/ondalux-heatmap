@@ -172,7 +172,7 @@ function mapKey(ctx,u){
  ctx.save();ctx.strokeStyle='#26384a';ctx.fillStyle='#26384a';ctx.lineWidth=1.4*u
  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+len,y);ctx.moveTo(x,y-5*u);ctx.lineTo(x,y+5*u);ctx.moveTo(x+len/2,y-3*u);ctx.lineTo(x+len/2,y+3*u);ctx.moveTo(x+len,y-5*u);ctx.lineTo(x+len,y+5*u);ctx.stroke()
  ctx.font='500 '+11*u+'px Microsoft YaHei, sans-serif';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText('0',x-2*u,y-7*u);ctx.textAlign='right';ctx.fillText(meters+' m',x+len+2*u,y-7*u)
- const nx=bx[2]-12*u,ny=y-2*u
+ const nx=Math.min(W-16*u,bx[2]+(W-bx[2])/2),ny=bx[1]+34*u
  ctx.beginPath();ctx.moveTo(nx,ny-12*u);ctx.lineTo(nx+6*u,ny+8*u);ctx.lineTo(nx,ny+4*u);ctx.lineTo(nx-6*u,ny+8*u);ctx.closePath();ctx.fill()
  ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('N',nx,ny-14*u)
  if(lastCompute?.layer===0&&lastCompute.source!==2){ctx.textAlign='left';ctx.textBaseline='middle';ctx.setLineDash([7*u,4*u]);ctx.lineWidth=1.8*u;ctx.beginPath();ctx.moveTo(x+len+60*u,y);ctx.lineTo(x+len+90*u,y);ctx.stroke();ctx.setLineDash([]);ctx.fillText('达标线 '+threshold()+' dBm · 细线每 5 dB',x+len+98*u,y)}

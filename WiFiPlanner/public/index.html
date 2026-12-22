@@ -7,6 +7,9 @@
   <title>波图 · WiFi 无线网络规划工作台</title>
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="layout.css" media="screen">
+  <link rel="stylesheet" href="theme.css" media="screen">
+  <link rel="stylesheet" href="theme-dark.css" media="screen">
+  <script>document.documentElement.dataset.theme=localStorage.getItem("wp-theme")||"light"</script>
 </head>
 <body>
   <div class="app-shell">
@@ -22,6 +25,7 @@
         <div class="project-title-line"><h1 id="title">示例 · 创意中心</h1><span id="saveState" class="save-state">已保存</span></div>
       </div>
       <div class="top-actions">
+        <button id="themeToggle" class="icon-button" title="切换浅色 / 深色主题" aria-label="切换主题">◐</button>
         <button id="help" class="icon-button" title="使用说明" aria-label="使用说明">?</button>
         <span class="top-divider"></span>
         <button id="openBtn">打开项目</button>

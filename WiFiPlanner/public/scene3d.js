@@ -670,7 +670,7 @@ class Viewer3D {
     }
 
     const gridSize = Math.max(24, span * 1.55)
-    const grid = new THREE.GridHelper(gridSize, Math.round(gridSize / Math.max(1, span / 28)), 0x95b2c2, 0xc0d2dc)
+    const grid = new THREE.GridHelper(gridSize, Math.round(gridSize / Math.max(1, span / 28)), ...(document.documentElement.dataset.theme === 'dark' ? [0x34506a, 0x1c2c3d] : [0x95b2c2, 0xc0d2dc]))
     grid.position.z = baseZ - .24
     grid.rotation.x = Math.PI / 2
     grid.material.transparent = true

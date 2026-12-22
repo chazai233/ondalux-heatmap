@@ -189,7 +189,7 @@ async function realDemo(){
  const url=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(blob)})
  const outer=d.walls.slice(0,4),inner=d.walls.slice(4)
  const wl=[...outer.map(r=>[...r,5,20]),...inner.map(r=>[...r,1,10])]
- return prepare({...blank('一层 · 办公楼'),scale:1/d.scale,width:d.w,heightPx:d.h,keyPad:60,img:url,w:wl,rooms:d.rooms,
+ return prepare({...blank('一层 · 办公楼'),scale:1/d.scale,width:d.w,heightPx:d.h,keyPad:100,img:url,w:wl,rooms:d.rooms,
   a:d.routers.map(([x,y],n)=>[x,y,5,36,{model:'通用',height:2.6,angle:0,radios:bands.map((_,b)=>({channel:channels[b][n*2],power:5,width:20,gain:2}))}])})
 }
 floors=[demo(0),demo(1)]
@@ -199,3 +199,5 @@ floors=[demo(0),demo(1)]
   catch{alert('指定项目无法打开，请使用打开项目按钮。')}
  }
 })
+
+;$('themeToggle')?.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem('wp-theme',t)})
