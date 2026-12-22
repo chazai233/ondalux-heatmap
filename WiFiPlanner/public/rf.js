@@ -134,10 +134,27 @@ function evaluator(l,b,source){
 }
 const ranges=[[-85,-45,'dBm'],[0,1,'达标'],[0,4,'台'],[0,0,''],[0,50,'dB'],[-10,40,'dB'],[0,4,'台']]
 function rangeFor(k,s){return s===2?[-(k===1?1:15),k===1?1:15,k===1?'':ranges[k][2]]:ranges[k]}
+function smoothField(v,cols,rows,r,mask){
+ // Masked box blur: cells outside the building neither give nor take value,
+ // so the weak signal outside the shell does not drag the facade down.
+ const a=new Float64Array(v.length),wt=new Float64Array(v.length),tv=new Float64Array(v.length),tw=new Float64Array(v.length)
+ for(let n=0;n<v.length;n++){wt[n]=mask?mask[n]:1;a[n]=v[n]*wt[n]}
+ const line=(get,set,len)=>{let s1=0,s2=0
+  for(let i=-r;i<len+r;i++){
+   if(i+r<len){const q=get(i+r);s1+=q[0];s2+=q[1]}
+   if(i-r-1>=0){const q=get(i-r-1);s1-=q[0];s2-=q[1]}
+   if(i>=0&&i<len)set(i,s1,s2)}}
+ for(let pass=0;pass<3;pass++){
+  for(let j=0;j<rows;j++)line(i=>[a[j*cols+i],wt[j*cols+i]],(i,x,y)=>{tv[j*cols+i]=x;tw[j*cols+i]=y},cols)
+  for(let i=0;i<cols;i++)line(j=>[tv[j*cols+i],tw[j*cols+i]],(j,x,y)=>{a[j*cols+i]=x;wt[j*cols+i]=y},rows)
+  for(let n=0;n<v.length;n++){const m=mask?mask[n]:1;if(wt[n]>0){const val=a[n]/wt[n];a[n]=val*m;wt[n]=m}else{a[n]=0;wt[n]=0}}
+ }
+ for(let n=0;n<v.length;n++)if(!mask||mask[n])v[n]=a[n]
+}
 function surface(l,b,s,k,w,h,c){
  const fn=l.scale&&evaluator(l,b,s)
  if(!fn)return null
- const step=Math.max(w/200,h/140,.22/l.scale)
+ const step=Math.max(w/320,h/220,.14/l.scale)
  c.width=Math.ceil(w/step);c.height=Math.ceil(h/step)
  const g=c.getContext('2d'),data=g.createImageData(c.width,c.height),all=[0,0],rooms=l.rooms.map(()=>[0,0]),values=[]
  const [lo,hi]=rangeFor(k,s)
@@ -146,12 +163,27 @@ function surface(l,b,s,k,w,h,c){
   let use=!rooms.length
   l.rooms.forEach((r,n)=>{if(inside(r,x,y)){rooms[n][0]+=ok;rooms[n][1]++;use=true}})
   if(use){all[0]+=ok;all[1]++}
-  const v=m[k],t=(v-lo)/(hi-lo||1)
-  data.data.set([...rgb(-85+40*(k===2?1-t:t)),255],values.length*4)
-  values.push(v)
+  values.push(m[k])
+ }
+ // Signal bends around door jambs and wall ends instead of stopping at a
+ // hard ray shadow. Smoothing the continuous layers in the dB domain over
+ // about 0.7 m approximates that diffraction and removes the sharp wedges.
+ if([0,4,5].includes(k)){
+  let mask=null
+  if(l.w.length){
+   const xs=l.w.flatMap(r=>[r[0],r[2]]),ys=l.w.flatMap(r=>[r[1],r[3]]),sx=c.width/(l.width||w),sy=c.height/(l.heightPx||h)
+   const x0=Math.min(...xs)*sx,x1=Math.max(...xs)*sx,y0=Math.min(...ys)*sy,y1=Math.max(...ys)*sy
+   mask=new Uint8Array(values.length)
+   for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++)mask[j*c.width+i]=i+.5>=x0&&i+.5<=x1&&j+.5>=y0&&j+.5<=y1?1:0
+  }
+  smoothField(values,c.width,c.height,Math.max(1,Math.round(.25/(step*l.scale))),mask)
+ }
+ for(let n=0;n<values.length;n++){
+  const t=(values[n]-lo)/(hi-lo||1)
+  data.data.set([...rgb(-85+40*(k===2?1-t:t)),255],n*4)
  }
  g.putImageData(data,0,0)
- return {values,rooms,all}
+ return {values,rooms,all,cols:c.width,rows:c.height}
 }
 function compute(){
  const s=$('source').selectedIndex,k=$('layer').selectedIndex
@@ -164,11 +196,13 @@ function compute(){
 }
 function legend(){
  const k=$('layer').selectedIndex,s=$('source').selectedIndex,[a,b,u]=rangeFor(k,s)
- $('low').textContent=k===3?'':k===2?b:a
- $('high').textContent=k===3?'':(k===2?a:b)+' '+u
+ $('low').textContent=''
+ $('high').textContent=k===3?'':u
  const strip=document.querySelector('.legend-scale i')
  strip.style.background='linear-gradient(90deg,'+colors.map(c=>'rgb('+c+')').join(',')+')'
  strip.style.visibility=k===3?'hidden':'visible'
+ const tk=$('ticks'),n=k===3?0:4
+ tk.innerHTML=Array.from({length:n+1},(_,i)=>'<b style="left:'+100*i/n+'%">'+Math.round(k===2?b-(b-a)*i/n:a+(b-a)*i/n)+'</b>').join('')
  $('scope').textContent+=(s===2?' · 实测减预测（百分点）':' · SNR ≥ '+(f.snr??25)+' dB')
 }
 function readout([x,y]){

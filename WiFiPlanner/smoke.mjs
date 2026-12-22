@@ -29,7 +29,7 @@ try{
  }
  await send('Runtime.enable');await send('Page.enable')
  await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false})
- await send('Page.navigate',{url:'http://127.0.0.1:18741'})
+ await send('Page.navigate',{url:'http://127.0.0.1:18741/#classic'})
  for(let i=0;i<60;i++){
   await wait(150)
   const ready=await send('Runtime.evaluate',{expression:'typeof grid!=="undefined" && grid.length>0 && catalog.length>0'})

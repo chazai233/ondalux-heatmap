@@ -45,8 +45,8 @@ function roundedLabel(text, color, width = 320, height = 84, fontSize = 32) {
 }
 
 const WALL_PALETTE = [
-  0x6f8da5, 0x7da7c7, 0xc79a6d, 0x86b6b1, 0xb86d72, 0x7087a5,
-  0x8b8f9c, 0x82a7a0, 0x8f7cb4, 0xb48d66, 0x76808f, 0x596b7d
+  0x5d7587, 0x6f879a, 0x8a7a66, 0x5f8a86, 0x8d6468, 0x667b91,
+  0x7a8590, 0x6d8d87, 0x72808f, 0x8a7a66, 0x6b7681, 0x4f6173
 ]
 
 class Viewer3D {
@@ -160,9 +160,9 @@ class Viewer3D {
         this.panBy(dx, dy)
       } else if (this.gestureMode === 'orbit') {
         // Dragging right orbits the camera to the left, so the building
-        // follows the pointer. Pitch is limited before the poles.
+        // follows the pointer; dragging down tilts toward the top view.
         this.yaw -= dx * 0.006
-        this.pitch = clamp(this.pitch - dy * 0.006, 0.12, 1.48)
+        this.pitch = clamp(this.pitch + dy * 0.006, 0.12, 1.48)
       }
       this.updateCamera()
       if (this.pointers.size === 1) this.highlightFloor(this.rayFloor(e))
@@ -439,7 +439,7 @@ class Viewer3D {
     const offsets = valid.map(l => ({
       l,
       ox: (l.dx || 0) - (active?.dx || 0),
-      oy: (l.dy || 0) - (active?.dy || 0),
+      oy: (active?.dy || 0) - (l.dy || 0),
       w: (l.width || 1200) * l.scale,
       h: (l.heightPx || 720) * l.scale
     }))
@@ -488,7 +488,7 @@ class Viewer3D {
       const fullIndex = floorList.indexOf(l)
       const z = (fullIndex > 0 ? floorElevation(fullIndex, floorList, 'height') : 0) + baseZ
       const ox = (l.dx || 0) - (active?.dx || 0)
-      const oy = (l.dy || 0) - (active?.dy || 0)
+      const oy = (active?.dy || 0) - (l.dy || 0)
       const isActive = l === active
 
       const c = document.createElement('canvas')
@@ -537,8 +537,8 @@ class Viewer3D {
         new THREE.BoxGeometry(wMeters, hMeters, slabThickness),
         new THREE.MeshPhysicalMaterial({
           color: isActive ? 0x7fbfc5 : 0x9db4c2,
-          transparent: true, opacity: isActive ? .22 : .14,
-          roughness: .35, metalness: .04, depthWrite: false
+          transparent: true, opacity: isActive ? .5 : .3,
+          roughness: .6, metalness: 0, depthWrite: false
         })
       )
       slab.position.set(ox, oy, z - slabThickness / 2)
@@ -579,12 +579,12 @@ class Viewer3D {
       }
 
       if (showWalls) {
-        const wallHeight = Math.max(.1, (l.height ?? 3) * .92)
+        const wallHeight = Math.max(.1, Math.min((l.height ?? 3) * .92, 1.4))
         for (const w of l.w || []) {
           const x1 = (w[0] * l.scale) - wMeters / 2 + ox
-          const y1 = (w[1] * l.scale) - hMeters / 2 + oy
+          const y1 = hMeters / 2 - (w[1] * l.scale) + oy
           const x2 = (w[2] * l.scale) - wMeters / 2 + ox
-          const y2 = (w[3] * l.scale) - hMeters / 2 + oy
+          const y2 = hMeters / 2 - (w[3] * l.scale) + oy
           const len = Math.hypot(x2 - x1, y2 - y1)
           if (len < .02) continue
           const thick = Math.max(.06, (w[5] || 10) / 100)
@@ -592,8 +592,8 @@ class Viewer3D {
           const wall = new THREE.Mesh(
             new THREE.BoxGeometry(len, thick, wallHeight),
             new THREE.MeshStandardMaterial({
-              color, roughness: .74, metalness: .03, transparent: true,
-              opacity: isActive ? .74 : .38, depthWrite: false
+              color, roughness: .8, metalness: 0, transparent: !isActive,
+              opacity: isActive ? 1 : .5, depthWrite: isActive
             })
           )
           wall.position.set((x1 + x2) / 2, (y1 + y2) / 2, z + wallHeight / 2)
@@ -605,7 +605,7 @@ class Viewer3D {
 
       for (const [n, a] of (l.a || []).entries()) {
         const ax = (a[0] * l.scale) - wMeters / 2 + ox
-        const ay = (a[1] * l.scale) - hMeters / 2 + oy
+        const ay = hMeters / 2 - (a[1] * l.scale) + oy
         const az = z + Math.max(.25, a[4]?.height ?? 2.6)
         const group = new THREE.Group()
         const body = new THREE.Mesh(

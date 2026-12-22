@@ -206,3 +206,10 @@
  #readout{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .kpi-strip .kpi-main div{flex-wrap:wrap}
 }
+
+/* colour bar with numeric ticks */
+.legend-scale .cbar{position:relative;padding-bottom:16px}
+.legend-scale i{height:12px!important;border-radius:0!important;border:1px solid #33495e}
+.legend-scale .cbar em{position:absolute;left:0;right:0;top:13px;height:16px;font-style:normal}
+.legend-scale .cbar b{position:absolute;transform:translateX(-50%);font-weight:500;font-size:11px;color:#33495e;padding-top:4px;border-left:1px solid #33495e;line-height:1}
+.legend-scale .cbar b:first-child{transform:none}.legend-scale .cbar b:last-child{transform:translateX(-100%);border-left:0;border-right:1px solid #33495e}

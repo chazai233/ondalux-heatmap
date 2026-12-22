@@ -600,7 +600,8 @@ function analysisRenderOverview(project) {
   const histogram = $('rssiHistogram')
   if (histogram) {
     const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const width = Math.max(320, histogram.clientWidth || 420), height = 130
+    const width = Math.max(320, histogram.clientWidth || 420), height = 270
+    histogram.style.height = height + 'px'
     histogram.width = width * dpr
     histogram.height = height * dpr
     const g = histogram.getContext('2d')
@@ -613,11 +614,16 @@ function analysisRenderOverview(project) {
       counts[i]++
     }
     const peak = Math.max(1, ...counts)
-    const left = 28, bottom = 22, plotW = width - left - 10, plotH = height - bottom - 8
-    g.strokeStyle = '#d8e2ea'; g.lineWidth = 1
+    const left = 40, bottom = 22, plotW = width - left - 10, plotH = height - bottom - 8
+    g.strokeStyle = '#e6edf3'; g.lineWidth = 1; g.fillStyle = '#708296'; g.font = '10px "Microsoft YaHei", sans-serif'; g.textAlign = 'right'
+    for (let k = 1; k <= 4; k++) {
+      const gy = height - bottom - plotH * k / 4
+      g.beginPath(); g.moveTo(left, gy); g.lineTo(width - 10, gy); g.stroke()
+      g.fillText(String(Math.round(peak * k / 4)), left - 4, gy + 3)
+    }
+    g.strokeStyle = '#b9c7d3'
     g.beginPath(); g.moveTo(left, 8); g.lineTo(left, height - bottom); g.lineTo(width - 10, height - bottom); g.stroke()
     g.fillStyle = '#708296'; g.font = '10px "Microsoft YaHei", sans-serif'; g.textAlign = 'right'
-    g.fillText('点数', left - 5, 13)
     for (let i = 0; i < bins; i++) {
       const x = left + plotW * i / bins
       const h = plotH * counts[i] / peak
