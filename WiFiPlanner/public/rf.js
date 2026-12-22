@@ -151,18 +151,30 @@ function smoothField(v,cols,rows,r,mask){
  }
  for(let n=0;n<v.length;n++)if(!mask||mask[n])v[n]=a[n]
 }
+// Signal error assumed around a prediction: measured RMSE once there are enough
+// on-site points, otherwise a stated rule-of-thumb for uncalibrated indoor models.
+function uncertainty(l,b){
+ const rows=l.samples?.length&&l.scale?errors(l,b):[],n=rows.length
+ const rmse=n?Math.sqrt(rows.reduce((s,r)=>s+r[3]**2,0)/n):NaN,bias=n?rows.reduce((s,r)=>s+r[3],0)/n:NaN
+ return n>=10?{calibrated:true,n,rmse,bias,margin:Math.max(3,rmse),basis:'本层 '+n+' 个实测点的 RMSE'}
+  :{calibrated:false,n,rmse,bias,margin:8,basis:'未校准室内模型的经验值'}
+}
 function surface(l,b,s,k,w,h,c){
  const fn=l.scale&&evaluator(l,b,s)
  if(!fn)return null
  const step=Math.max(w/320,h/220,.14/l.scale)
  c.width=Math.ceil(w/step);c.height=Math.ceil(h/step)
  const g=c.getContext('2d'),data=g.createImageData(c.width,c.height),all=[0,0],rooms=l.rooms.map(()=>[0,0]),values=[]
+ const margin=s===0?uncertainty(l,b).margin:0,target=l.target??-67,snr=l.snr??25,interval=[[0,0],[0,0]]
  const [lo,hi]=rangeFor(k,s)
  for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
   const x=(i+.5)*w/c.width,y=(j+.5)*h/c.height,m=fn(x,y),ok=m[1]
   let use=!rooms.length
   l.rooms.forEach((r,n)=>{if(inside(r,x,y)){rooms[n][0]+=ok;rooms[n][1]++;use=true}})
-  if(use){all[0]+=ok;all[1]++}
+  if(use){
+   all[0]+=ok;all[1]++
+   if(s===0)for(const [n,sign] of [[0,-1],[1,1]])interval[n][0]+=m[0]+sign*margin>=target&&m[4]+sign*margin>=snr,interval[n][1]++
+  }
   values.push(m[k])
  }
  // Signal bends around door jambs and wall ends instead of stopping at a
@@ -183,12 +195,12 @@ function surface(l,b,s,k,w,h,c){
   data.data.set([...rgb(-85+40*(k===2?1-t:t)),255],n*4)
  }
  g.putImageData(data,0,0)
- return {values,rooms,all,cols:c.width,rows:c.height}
+ return {values,rooms,all,cols:c.width,rows:c.height,interval:s===0&&all[1]?interval:null}
 }
 function compute(){
  const s=$('source').selectedIndex,k=$('layer').selectedIndex
- const b=band(),result=surface(f,b,s,k,W,H,heat)
- lastCompute=result&&{...result,layer:k,source:s,band:b}
+ const b=band(),t0=performance.now(),result=surface(f,b,s,k,W,H,heat)
+ lastCompute=result&&{...result,layer:k,source:s,band:b,ms:performance.now()-t0}
  grid=result?.values||[]
  $('coverage').textContent=result?pct(result.all):'—'
  if(!grid.length)$('note').textContent=f.scale?'当前来源或频段没有可用设备或样本。':'请先标定图纸。'

@@ -75,3 +75,8 @@ html[data-theme=dark] .legend-scale .cbar b:first-child{margin-left:2px}
 html[data-theme=dark] .topbar .icon-button{color:#cfdae6!important;background:#121a24!important;border-color:#223041!important}
 html[data-theme=dark] .brand strong,html[data-theme=dark] .project-title-line h1{color:#fff}
 html[data-theme=dark] .topbar{color:#fff!important}
+
+html[data-theme=dark] .statusbar{background:var(--g1);border-color:var(--gline);color:#8da1b5}
+html[data-theme=dark] .coverage-interval,html[data-theme=dark] .coverage-interval b{color:#c6d4e2}
+html[data-theme=dark] .statusbar button{background:#3a2d10;color:#f0c46a}
+html[data-theme=dark] dialog.basis,html[data-theme=dark] dialog.basis header,html[data-theme=dark] dialog.basis th,html[data-theme=dark] .formula{background:#111c2a;color:#d5e0ea;border-color:#2b3b4f}

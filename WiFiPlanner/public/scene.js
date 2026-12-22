@@ -113,8 +113,10 @@ async function report() {
         num(row.avg) + ' dBm', num(row.p5) + ' dBm', row.apCount + ' 台', row.totalApCount + ' 台'
       ]))}`
     : ''
+  const calibrated = floors.every(l => uncertainty(l, band()).calibrated)
   summarySection.innerHTML = `<h2>1. 方案摘要</h2>
     <p>${esc(verdict)}</p>
+    <p><strong>可信度：${calibrated ? '已用现场实测校核。' : '未经现场实测校准，数值为模型预测，误差范围见第 5 节。'}</strong></p>
     <p>本报告汇总各楼层的覆盖预测、房间覆盖质量、设备清单、信道规划与风险点。计算采用 Ondalux 兼容的室内路径损耗模型，考虑距离、墙体材料与厚度、楼板衰减、频率、发射功率、天线增益、噪声系数及同频重叠。面积覆盖率与房间达标率分开统计，前者看采样面积，后者看每个房间是否达到 90% 覆盖。</p>
     ${metricRows.length ? `<h3>关键指标</h3>${reportHtmlTable(['指标', '数值', '说明'], metricRows)}` : ''}
     ${bandTable}
@@ -210,6 +212,12 @@ async function report() {
       <li>所有网线两端使用同一编号标签，便于后续更换设备。</li>
     </ul>`
   out.append(risk)
+  floors.forEach(l => {
+    const section = make('section')
+    section.className = 'report-section'
+    section.innerHTML = `<h2>5. 计算依据与可信度 · ${esc(l.name)}</h2>${basisHtml(l, band())}`
+    out.append(section)
+  })
   window.print()
 }
 

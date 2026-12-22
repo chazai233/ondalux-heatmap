@@ -49,3 +49,30 @@ input[type=range]{accent-color:var(--sky)!important}
 #themeToggle{width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:999px;font-size:16px;line-height:1}
 .topbar .icon-button{color:#2b4258!important;background:#eef3f8!important;border:1px solid #dbe4ee!important}
 .topbar .icon-button:hover{background:#e1eaf3!important}
+
+/* Status bar, confidence interval and calculation-basis dialog. */
+.canvas-meta #readout{display:none}
+.statusbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:6px 14px;border-top:1px solid #dbe4ee;background:#f4f7fa;color:#344f64;font:11.5px/1.6 var(--mono);font-variant-numeric:tabular-nums}
+.statusbar i{flex:1}
+.statusbar [data-k=x],.statusbar [data-k=y]{min-width:62px}
+.statusbar [data-k=rssi]{min-width:112px}
+.statusbar [data-k=snr]{min-width:82px}
+.statusbar button{font:inherit;padding:0 10px;min-height:0;border-radius:99px;border:1px solid #d9a441;background:#fff6e2;color:#8a5a00;cursor:pointer}
+.statusbar button.ok{border-color:#3aa57a;background:#e8f7f0;color:#17694a}
+.coverage-interval{display:grid;gap:2px;margin:8px 12px 0;font-size:12px;color:#344f64}
+.coverage-interval[hidden]{display:none}
+.coverage-interval b{font-family:var(--mono);color:#10243e}
+.basis-link{margin:6px 12px 10px;justify-self:start;align-self:flex-start;background:none!important;border:0!important;color:var(--sky)!important;padding:0!important;text-decoration:underline;cursor:pointer}
+dialog.basis{width:min(760px,92vw);max-height:86vh;padding:0;border:1px solid #dbe4ee;border-radius:16px;color:#10243e}
+dialog.basis header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 22px;background:#fff;border-bottom:1px solid #dbe4ee}
+dialog.basis h2{font-size:17px;margin:0}
+dialog.basis>div{padding:4px 22px 20px;font-size:13px;line-height:1.7}
+dialog.basis table{width:100%;border-collapse:collapse;font-size:12.5px}
+dialog.basis th,dialog.basis td{border:1px solid #dbe4ee;padding:4px 9px;text-align:left}
+dialog.basis th{background:#f4f7fa;color:#10243e}
+.formula{font-family:var(--mono);background:#f4f7fa;border:1px solid #dbe4ee;border-radius:8px;padding:10px 12px}
+em.ok{color:#17694a;font-style:normal;white-space:nowrap}
+em.todo{color:#8a5a00;font-style:normal;white-space:nowrap}
+.hint{color:#5b6e84}
+.report-section .formula{font-size:11px}
+@media(min-width:881px){#stage,.expanded #stage{height:clamp(340px,calc(100dvh - 260px),1180px)}}
