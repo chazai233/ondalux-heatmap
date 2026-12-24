@@ -334,18 +334,25 @@ class Viewer3D {
         this.gestureMode = 'pinch'
         this.pinch = this.pinchState()
       }
+      vp.style.cursor = ''
       vp.classList.add('grabbing')
     })
     vp.addEventListener('pointermove', e => {
       const prev = this.pointers.get(e.pointerId)
       if (!prev) { if(!this.pointers.size&&e.pointerType==='mouse')this.inspectPoint(e); return }
-      this.preset=null
-      $('pickReadout').hidden=true
       const dx = e.clientX - prev.x
       const dy = e.clientY - prev.y
-      if (this.downPoint && Math.hypot(e.clientX - this.downPoint[0], e.clientY - this.downPoint[1]) > 3) this.moved = true
       prev.x = e.clientX
       prev.y = e.clientY
+      // Ignore hand jitter until the press becomes a real drag, so a click
+      // never tilts the camera or drops the active preset.
+      if (this.downPoint && !this.moved && Math.hypot(e.clientX - this.downPoint[0], e.clientY - this.downPoint[1]) > 4) {
+        this.moved = true
+        this.highlightFloor(null)
+      }
+      if (this.pointers.size === 1 && !this.moved) return
+      this.preset=null
+      $('pickReadout').hidden=true
 
       if (this.pointers.size === 2) {
         const next = this.pinchState()
@@ -404,6 +411,9 @@ class Viewer3D {
     }, { passive: false })
     vp.addEventListener('dblclick', e => {
       e.preventDefault()
+      // A double click whose second press turned into a drag must not snap
+      // the camera back while the user is still orbiting.
+      if (this.moved) return
       this.reset()
     })
     window.addEventListener('keydown', e => {
