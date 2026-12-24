@@ -17,7 +17,7 @@
   box-shadow:0 1px 4px #14335405; z-index:12
 }
 .brand { display:flex; align-items:center; width:var(--tree); gap:9px; background:var(--nav); height:calc(var(--top) + 1px); padding-left:22px; margin-right:9px; flex-shrink:0 }
-.brand .symbol,.brand .symbol img { width:33px; height:35px; border:none; margin:0 }
+.brand .symbol { display:block; width:34px; height:34px; flex:none; color-scheme:dark }
 .brand .wordmark { color:white; font-size:21px; font-weight:720 }
 .brand-name { font-size:13px; letter-spacing:.1px; color:#b7cbd9; font-weight:500; margin:4px 0 0 2px }
 .round-key { width:34px; padding:0; background:none; border:0 }
@@ -291,7 +291,7 @@ body.focus .workbench { grid-template-columns:minmax(0,1fr); grid-template-areas
   .workbench { --tree:0px }
   .brand-name { display:none }
   .brand { width:auto; padding:0 15px; margin:0; gap:6px }
-  .brand .symbol,.brand .symbol img { width:27px; height:28px }
+  .brand .symbol { width:28px; height:28px }
   .brand .wordmark { font-size:17px }
   #projectTree { position:absolute; left:0; top:0; bottom:0; width:250px; display:none; z-index:10; box-shadow:10px 8px 25px #0b1b3028 }
   body.tree-open #projectTree { display:flex }
@@ -571,14 +571,15 @@ body.focus .workbench:has(.inspector:not([hidden])) { grid-template-columns:minm
   .topbar #exportMenu .btn-label { display:none }
   .topbar #exportMenu .glyph { display:block; width:17px; height:17px }
   .brand { padding:0 10px }
-  .brand .symbol,.brand .symbol img { width:24px; height:26px }
+  .brand .symbol { width:24px; height:24px }
   .brand .wordmark { font-size:16px }
   #projectActions { left:-54px }
   .statusbar #modelInfo { font-size:11.5px }
   .workbench:has(.spatial) #statusBar .viewer-hint { font-size:11px }
 }
 @media(max-width:385px) {
-  .brand .symbol { display:none }
+  .brand { gap:5px; padding:0 8px }
+  .brand .symbol { width:21px; height:21px }
   .app-shell .topbar { padding-right:6px; gap:2px }
   .topbar #title { max-width:31vw }
   .topbar .rail button { font-size:11px }

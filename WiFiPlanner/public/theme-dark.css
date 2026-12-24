@@ -30,4 +30,3 @@ html[data-theme=dark] {
 }
 [data-theme=dark] .rail { border-right:1px solid var(--line) }
 [data-theme=dark] dialog::backdrop { background:#010911ac }
-[data-theme=dark] .symbol { background:#102235 }

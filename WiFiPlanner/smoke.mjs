@@ -106,6 +106,9 @@ try{
  for(const kriging of [true,false]){f.kriging=kriging;check(evaluator(f,1,1)(80,80)[0]===-63,'插值')}
  $('field').close();window.print=()=>{};await report()
  check($('printout').querySelectorAll('.report-map canvas').length===6,'报告')
+ const logos=[...$('printout').querySelectorAll('.report-sheet header img')]
+ check(logos.length===$('printout').childElementCount&&logos.every(img=>img.src===printMark.src),'报告页眉标识')
+ await Promise.all(logos.map(img=>img.decode()))
  dirty=false
  return [values,n,blob.size]
 })()`})
@@ -163,6 +166,9 @@ async function testDefault(send,errors){
 async function checkSpatialAnalysis(){
   const check=(v,label)=>{if(!v)throw Error(label)}
   check(document.title==='信域 · 无线网络规划'&&one('.wordmark').textContent==='信域'&&one('.brand-name').textContent==='无线网络规划','网页名称')
+  const favicon=one('link[rel="icon"]').href,mark=one('.brand .symbol')
+  await Promise.all([mark.decode(),printMark.decode()])
+  check(mark.src===favicon+'#nav'&&printMark.src===favicon+'#paper','标签、导航和图签共用标识')
   check(one('.radio-node')&&one('.level-option')&&!one('.inspector').offsetWidth&&$('scopeValue').innerText.includes('92'),'三维首屏未加载')
   check(scene3d.root.children.some(node=>node.isInstancedMesh)&&$('orient').childElementCount,'三维家具与方位')
   const weak=one('#weakQueue button')
@@ -229,6 +235,8 @@ async function checkViewport(){
   }
   function fitAt(label){
     if(document.documentElement.scrollWidth>innerWidth+1)throw Error(label+' 横向溢出 '+innerWidth)
+    const logo=bounds('.brand .symbol'),word=bounds('.brand .wordmark')
+    if(!logo||!word||logo.width<20||logo.width!==logo.height||logo.right>word.left)throw Error(label+' 标识被遮挡 '+innerWidth)
     for(const group of [
       ['.brand','#toggleTree','.project-heading','.rail','#themeToggle','#save','#exportMenu'],
       ['#floorButton','.view-picker','.selector','.band-picker','.quick-buttons'],

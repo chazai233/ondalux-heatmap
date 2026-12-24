@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <path d="M4 23.5 20 32l16-8.5M4 29.5 20 38l16-8.5" stroke="#26cdb6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M20 3 38 13 20 24 2 13Z" fill="#31dbc1"/>
-  <path d="M8 15.5a14 14 0 0 1 24 0M13.5 18a7.6 7.6 0 0 1 13 0" stroke="#10273c" stroke-linecap="round" stroke-width="2.3"/>
-  <circle cx="20" cy="20" r="2" fill="#10273c"/>
+<svg xmlns="http://www.w3.org/2000/svg" id="paper" viewBox="0 0 48 48" width="48" height="48" fill="#008c7b" color="#10334c">
+  <title>信域</title>
+  <style>
+    /* The unqualified icon follows the tab. Explicit fragments fix the ink on navy and paper. */
+    @media (prefers-color-scheme: dark) {
+      svg:not(:target) { fill:#3cdec1; color:#fff }
+    }
+    #nav:target { fill:#3cdec1; color:#fff }
+  </style>
+  <g id="nav">
+    <path d="M0 24a24 24 0 0 1 48 0h-7a17 17 0 0 0-34 0Zm11 0a13 13 0 0 1 26 0h-6a7 7 0 0 0-14 0Z"/>
+    <g fill="currentColor">
+      <circle cx="24" cy="27" r="5"/>
+      <path d="M2 28h12l10 10 10-10h12L29 45a7.07 7.07 0 0 1-10 0Z"/>
+    </g>
+  </g>
 </svg>

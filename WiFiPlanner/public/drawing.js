@@ -344,9 +344,11 @@ function drawPlate(c, {floor:l=f, picture=img, field=lastCompute, texture=heat, 
     g.fillText(out,x,y)
   }
   if(title){
-    g.fillStyle='#007d72';g.fillRect(edge,24,5,46)
-    write(title,edge+21,34,24,650,'#112b40',width-255)
-    write(subtitle,edge+21,63,15,400,'#495e71',width-255)
+    const marked=printMark.complete && printMark.naturalWidth>0
+    if(marked)g.drawImage(printMark,edge,27,40,40)
+    const left=edge+(marked?54:0)
+    write(title,left,34,24,650,'#112b40',width-left-215)
+    write(subtitle,left,63,15,400,'#495e71',width-left-215)
     write(coverage || plannerName,width-edge,33,26,650,'#00786d',190,'right')
     write(coverage?'面积覆盖率':plannerSubtitle,width-edge,63,14,500,'#516777',190,'right')
     line(g,[edge,head,width-edge,head],'#dbe3e9',1)

@@ -2,6 +2,9 @@
 const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d'),heat=document.createElement('canvas'),hc=heat.getContext('2d')
 const plannerName=document.querySelector('.brand .wordmark').textContent
 const plannerSubtitle=document.querySelector('.brand .brand-name').textContent
+const printMark=new Image(21,21)
+printMark.alt=''
+printMark.src=document.querySelector('link[rel="icon"]').href+'#paper'
 const materials=[['普通砌块',6,10,12,20],['轻质隔墙',3,4,5,12],['木板',4,6,7,5],['玻璃',3,7,8],['砖墙',8,12,14,12],['混凝土',12,18,21,20],['金属',25,30,32],['混凝土砌块',9,12,14,15],['低辐射玻璃',18,23,26],['木门',3,4,5],['金属门',15,19,21],['电梯井',30,35,38]]
 materials.forEach(m=>$('material').add(new Option(m[0])))
 const channels=[Array.from({length:14},(_,i)=>i+1),
