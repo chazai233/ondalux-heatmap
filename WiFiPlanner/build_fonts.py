@@ -40,5 +40,5 @@ if __name__ == "__main__":
     files += [ROOT / "samples/demo_office.json", ROOT.parent / "build_example.py"]
     text = set("".join(p.read_text(encoding="utf-8") for p in files))
     chinese = {c for c in text - latin if "\u3000" <= c <= "\uffef"}
-    make_face(ofl, "inter", "Botu Latin", latin)
-    make_face(ofl, "notosanssc", "Botu SC", chinese)
+    make_face(ofl, "inter", "Xinyu Latin", latin)
+    make_face(ofl, "notosanssc", "Xinyu SC", chinese)

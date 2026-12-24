@@ -34,6 +34,9 @@ class SyntheticPlans(unittest.TestCase):
         raw = engine.pack(json.dumps(p))
         self.assertEqual(engine.unpack(raw),p)
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            header = json.loads(z.read('project.json'))
+            self.assertEqual(header['generator'], '信域')
+            self.assertEqual((header['format'], header['format_version']), ('ondalux-project', 3))
             self.assertEqual(sum(n.endswith('.pdf') for n in z.namelist()),1)
 
     def test_unknown_version(self):

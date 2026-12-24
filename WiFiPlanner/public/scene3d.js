@@ -186,7 +186,7 @@ function roundedLabel(text, color, width = 320, height = 84, fontSize = 32) {
   g.fill()
   g.strokeStyle='#ffffffeb';g.lineWidth=4;g.stroke()
   g.fillStyle = '#fff'
-  g.font = `600 ${fontSize}px BotuLatin,BotuSC,"Microsoft YaHei", "Noto Sans SC", sans-serif`
+  g.font = `600 ${fontSize}px XinyuLatin,XinyuSC,"Microsoft YaHei", "Noto Sans SC", sans-serif`
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.fillText(String(text).length>8?String(text).slice(0,7)+'…':text, width / 2, height / 2 + 2, width-22)
@@ -209,7 +209,7 @@ function radioLabel(id,active){
     g.beginPath();g.arc(58,72,r,-Math.PI*.73,-Math.PI*.27);g.stroke()
   }
   g.fillStyle=g.strokeStyle;g.beginPath();g.arc(58,72,5,0,Math.PI*2);g.fill()
-  g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';g.font='680 52px BotuLatin, sans-serif'
+  g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';g.font='680 52px XinyuLatin, sans-serif'
   g.fillText(id,150,55,98)
   const map=new THREE.CanvasTexture(c)
   map.colorSpace=THREE.SRGBColorSpace

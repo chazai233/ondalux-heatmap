@@ -3,7 +3,7 @@
 const mapFlags = { labels:true, walls:true, aps:true, contours:true, samples:true, furniture:true, dimensions:true, grid:true }
 const viewport2d = { x:0, y:0, scale:1, base:1, width:0, height:0 }
 let originalOnly = false, locator = null, hoverItem = null
-const fontUI = 'BotuLatin,BotuSC,"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif'
+const fontUI = 'XinyuLatin,XinyuSC,"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif'
 function geometryPath(l) {
   const p = new Path2D()
   if (l.footprint?.length >= 3) {
@@ -347,8 +347,8 @@ function drawPlate(c, {floor:l=f, picture=img, field=lastCompute, texture=heat, 
     g.fillStyle='#007d72';g.fillRect(edge,24,5,46)
     write(title,edge+21,34,24,650,'#112b40',width-255)
     write(subtitle,edge+21,63,15,400,'#495e71',width-255)
-    write(coverage || '波图',width-edge,33,26,650,'#00786d',190,'right')
-    write(coverage?'面积覆盖率':'WiFi 无线网络规划',width-edge,63,14,500,'#516777',190,'right')
+    write(coverage || plannerName,width-edge,33,26,650,'#00786d',190,'right')
+    write(coverage?'面积覆盖率':plannerSubtitle,width-edge,63,14,500,'#516777',190,'right')
     line(g,[edge,head,width-edge,head],'#dbe3e9',1)
   }
   g.save()
@@ -386,9 +386,10 @@ function exportMap(){
   const title=$('title').textContent+'  /  '+f.name
   const meta=hasField ? `${bands[b]}    ·    ${label}    ·    ${type}    ·    RSSI ≥ ${threshold()} dBm    /    SNR ≥ ${f.snr??25} dB` :
     `${label}    ·    ${labeledScale(f)}${originalOnly || layer===3?'':'    ·    无有效场强数据'}`
-  const note=hasField?source===2?'偏差 = 实测插值 − 规划预测':source===0?'规划预测仅供选址，需现场复测。':source===3?'模拟样本插值，不能用于验收。':'由现场测点插值得到，测点以外仅供参考。':'波图  /  WiFi 无线网络规划'
-  const c=drawPlate(make('canvas'),{b,layer,source,title,subtitle:meta,footer:note,
-    coverage:hasField && source!==2 && Number.isFinite(current?.all.coverage)?analysisPercent(current.all.coverage):null,
+  const note=hasField?source===2?'偏差 = 实测插值 − 规划预测':source===0?'规划预测仅供选址，需现场复测。':source===3?'模拟样本插值，不能用于验收。':'由现场测点插值得到，测点以外仅供参考。':''
+  const coverage=hasField && source!==2 && Number.isFinite(current?.all.coverage)?analysisPercent(current.all.coverage):null
+  const footer=coverage ? plannerName+'  ·  '+note : note
+  const c=drawPlate(make('canvas'),{b,layer,source,title,subtitle:meta,coverage,footer,
     density:2.8,raw:originalOnly,transparency:+$('opacity').value/100})
   download(c.toDataURL('image/png'),`${$('title').textContent}-${f.name}-${bands[b]}-${label}.png`)
   notifyUser(`已生成 ${c.width} × ${c.height} 像素的图纸`)

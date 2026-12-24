@@ -116,6 +116,7 @@ try{
 doc=fitz.open(stream=sys.stdin.buffer.read(),filetype='pdf')
 text=''.join(p.get_text() for p in doc)
 assert len(doc)>=6 and '无线覆盖报告' in text and '设备' in text, (len(doc),repr(text[:60]))
+assert all('信域' in page.get_text() for page in doc), 'Missing product name in PDF header'
 for needle in ('面积覆盖率','房间达标率','三频段对比','信道调整建议','风险诊断'):
     assert needle in text, needle
 print('PDF pages',len(doc))`],{input:Buffer.from(pdf.data,'base64'),windowsHide:true})
@@ -161,6 +162,7 @@ async function testDefault(send,errors){
 
 async function checkSpatialAnalysis(){
   const check=(v,label)=>{if(!v)throw Error(label)}
+  check(document.title==='信域 · 无线网络规划'&&one('.wordmark').textContent==='信域'&&one('.brand-name').textContent==='无线网络规划','网页名称')
   check(one('.radio-node')&&one('.level-option')&&!one('.inspector').offsetWidth&&$('scopeValue').innerText.includes('92'),'三维首屏未加载')
   check(scene3d.root.children.some(node=>node.isInstancedMesh)&&$('orient').childElementCount,'三维家具与方位')
   const weak=one('#weakQueue button')

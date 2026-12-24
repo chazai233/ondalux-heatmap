@@ -170,7 +170,7 @@ def pack(data):
                     sources[pdf]=i
                     z.writestr(base+'-source.pdf',base64.b64decode(pdf.split(',')[1]))
                 z.writestr(base+'-source.json',json.dumps(meta))
-        z.writestr('project.json',json.dumps(dict(format='ondalux-project',format_version=3,generator='波图',project=p)))
+        z.writestr('project.json',json.dumps(dict(format='ondalux-project',format_version=3,generator='信域',project=p)))
     return out.getvalue()
 
 def dispatch(data,kind):

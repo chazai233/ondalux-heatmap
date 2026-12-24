@@ -367,8 +367,8 @@ function demo(i){
 }
 async function realDemo(){
  const [d,blob]=await Promise.all([
-  fetch('samples/demo_office.json?v=20261224.5').then(r=>r.json()),
-  fetch('samples/demo_office.png?v=20261224.5').then(r=>r.blob())
+  fetch('samples/demo_office.json?v=20261224.6').then(r=>r.json()),
+  fetch('samples/demo_office.png?v=20261224.6').then(r=>r.blob())
  ])
  $('title').textContent=d.name
  return prepare({...blank(d.floor),scale:1/d.scale,width:d.w,heightPx:d.h,img:await dataURL(blob),

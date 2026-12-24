@@ -2,7 +2,7 @@
 #printout { display:none }
 #printout.composing { display:block; position:fixed; left:-300vw; top:0; visibility:hidden; zoom:1 }
 #reportPreview #printout { display:block; margin:auto }
-#printout { width:210mm; background:white; font:13px/1.5 BotuLatin,BotuSC,"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif; color:#112b3e; font-variant-numeric:tabular-nums; text-align:left; color-scheme:light; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+#printout { width:210mm; background:white; font:13px/1.5 XinyuLatin,XinyuSC,"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif; color:#112b3e; font-variant-numeric:tabular-nums; text-align:left; color-scheme:light; -webkit-print-color-adjust:exact; print-color-adjust:exact }
 #printout *,#printout { box-sizing:border-box }
 #printout :is(h1,h2,h3,p,ul) { margin:0; padding:0 }
 .report-sheet { width:210mm; height:296mm; padding:12mm 14mm 10mm; display:grid; grid-template-rows:35px minmax(0,1fr) 33px; gap:17px; background:white; break-after:page; scroll-margin:14px; overflow-wrap:anywhere }

@@ -1,4 +1,4 @@
-# 波图 · 中文 WiFi 规划工作台
+# 信域 · 无线网络规划
 
 用本机浏览器导入楼层图纸，布置路由器，检查 2.4、5、6 GHz 覆盖并导出图册。默认使用简体中文和浅色主题，右上角可切换深色。网页与仓库原有 Rust 桌面程序各自独立，使用仓库内的[设备目录](../crates/ondalux-core/catalog/ap-models.json)。请保留仓库目录结构及原有 MIT、Apache 许可。网页许可见 [LICENSE.txt](public/LICENSE.txt)。
 

@@ -31,7 +31,7 @@ class ReportBook {
     const page=make('section'),n=this.pages.length+1
     const label=title+(continuation?'（续）':'')
     page.className='report-sheet'
-    page.innerHTML=`<header><b>${icon('floors')} 波图</b><span>${escapeText(this.name)}</span><em>${this.date}</em></header>
+    page.innerHTML=`<header><b>${icon('floors')} ${escapeText(plannerName)}</b><span>${escapeText(this.name)}</span><em>${this.date}</em></header>
       <div class="report-body"><h2>${escapeText(label)}</h2></div>
       <footer><span>无线覆盖报告　 /　 ${escapeText(this.source)}</span><span class="pageNo"></span></footer>`
     this.out.append(page)

@@ -267,7 +267,7 @@ h4.section-gap { margin-top:0 }
 #stats button.absent { --number:var(--muted) }
 #stats button:is(.linked,:hover,:focus-visible) { background:var(--teal-soft) }
 #stats button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-#stats button i { background:#173449; color:#fff; border-radius:50%; width:22px; height:22px; display:grid; place-items:center; font:630 12px BotuLatin,sans-serif }
+#stats button i { background:#173449; color:#fff; border-radius:50%; width:22px; height:22px; display:grid; place-items:center; font:630 12px XinyuLatin,sans-serif }
 #stats button.ok i { background:var(--teal-soft); color:var(--teal) }
 #stats button.absent i { background:var(--fill); color:var(--muted) }
 #stats button i .glyph { width:14px; height:14px }
