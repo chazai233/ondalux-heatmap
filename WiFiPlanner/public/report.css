@@ -1,0 +1,128 @@
+/* Keep physical sheet geometry independent of screen theme and device scale. */
+#printout { display:none }
+#printout.composing { display:block; position:fixed; left:-300vw; top:0; visibility:hidden; zoom:1 }
+#reportPreview #printout { display:block; margin:auto }
+#printout { width:210mm; background:white; font:13px/1.5 BotuLatin,BotuSC,"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif; color:#112b3e; font-variant-numeric:tabular-nums; text-align:left; color-scheme:light; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+#printout *,#printout { box-sizing:border-box }
+#printout :is(h1,h2,h3,p,ul) { margin:0; padding:0 }
+.report-sheet { width:210mm; height:296mm; padding:12mm 14mm 10mm; display:grid; grid-template-rows:35px minmax(0,1fr) 33px; gap:17px; background:white; break-after:page; scroll-margin:14px; overflow-wrap:anywhere }
+.report-sheet:last-child { break-after:auto }
+.report-sheet>header,.report-sheet>footer { display:flex; align-items:center; justify-content:space-between; gap:18px; color:#546b7c; font-size:12px }
+.report-sheet>header { padding-bottom:10px; border-bottom:1.7px solid #0e8478 }
+.report-sheet>header b { color:#007c6f; font-weight:700; font-size:16px; flex:none; display:flex; align-items:center; gap:7px }
+.report-sheet>header span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.report-sheet>header em { font-style:normal; margin-left:auto; flex:none }
+.report-sheet>header svg { width:19px; height:19px; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round }
+.report-sheet>footer { border-top:1px solid #bfd0d8; padding-top:7px; color:#5b7182 }
+.report-body { min-width:0; min-height:0; display:flow-root; padding-bottom:5px }
+#printout .report-body h2 { font-size:22px; font-weight:700; line-height:1.3; margin-bottom:16px }
+#printout .report-body h3 { font-weight:650; font-size:15px; margin:15px 0 9px }
+#printout .report-body h3 span { color:#536978; font-size:13px; font-weight:500 }
+#printout .report-cover h2 { font-size:34px; margin:15px 0 8px; letter-spacing:1px }
+.cover-strip { display:flex; flex-wrap:wrap; gap:14px; align-items:baseline; justify-content:space-between; font-size:19px; font-weight:600; color:#00796d; border-bottom:1px solid #d3e0e6; padding-bottom:23px; margin-bottom:24px }
+.cover-strip strong { color:#506776; font-size:13px; font-weight:500 }
+.report-figures { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:12px 0; background:#f0f5f7; border-radius:4px }
+.report-figures div { display:flex; flex-direction:column; gap:4px; padding-left:16px; border-left:1px solid #d4e2e5 }
+.report-figures div:first-child { border:0 }
+.report-figures small { font-size:12px; color:#516779 }
+.report-figures strong { font-size:18px; line-height:1.35; font-weight:650 }
+.report-figures div:first-child strong { color:#007b70 }
+.report-group { margin:8px 0 12px }
+.report-map canvas { display:block; width:100%; height:auto }
+#printout .report-table { border-collapse:collapse; width:100%; font-size:11.5px; line-height:1.4; color:#253f52; table-layout:fixed }
+#printout .report-table :is(td,th) { text-align:left; padding:5px 8px; border-bottom:1px solid #dce5ea; vertical-align:middle; overflow-wrap:anywhere }
+#printout .report-table th { background:#eaf0f4; color:#2b4659; font-size:11.5px; font-weight:650 }
+#printout .report-table tr:nth-child(even) td { background:#f8fafb }
+.report-details,.report-copy,.report-callout { margin:10px 0; font-size:12.5px; color:#445d6e; line-height:1.72 }
+.report-callout { margin:16px 0; background:#edf7f5; padding:10px 14px; border-left:3px solid #14877c; color:#16473f }
+#printout .report-details ul { padding-left:18px }
+#printout .report-details .formula { color:#114850; font-size:14px }
+@media screen {
+  #reportDialog { padding:0; border:0; display:none; width:min(1350px,calc(100vw - 36px)); max-width:none; height:min(1200px,calc(100dvh - 36px)); max-height:none; overflow:hidden; background:var(--paper) }
+  #reportDialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) }
+  #reportDialog>header { display:flex; align-items:center; gap:10px; padding:14px 18px 14px 24px; border-bottom:1px solid var(--line) }
+  #reportDialog>header h2 { font-size:17px }
+  .report-workspace { display:grid; min-height:0; grid-template-columns:262px minmax(0,1fr) }
+  .report-options { border-right:1px solid var(--line); overflow:auto; padding:22px 18px }
+  .report-options h3 { margin-bottom:14px }
+  .report-options label select { width:68% }
+  #reportContext { color:var(--muted); margin:6px 0 19px; padding:6px 0 16px; border-bottom:1px solid var(--line); font-size:13px; line-height:1.7; overflow-wrap:anywhere }
+  #reportOutline { display:grid; gap:3px }
+  #reportOutline button { text-align:left; display:block; padding:9px 10px; overflow:hidden; text-overflow:ellipsis; max-width:100%; background:none; border:0 }
+  #reportOutline button:hover { color:var(--teal); background:var(--teal-soft) }
+  #reportPreview { min-width:0; overflow:auto; text-align:center; padding:18px 0; background:var(--fill); color:var(--muted) }
+  #reportPreview #printout { background:none }
+  #reportPreview .report-sheet { box-shadow:0 2px 12px #0e21351c; margin-bottom:18px }
+  #reportPreview .report-sheet:last-child { margin:0 }
+}
+@media screen and (max-width:790px) {
+  #reportDialog { width:100vw; height:100dvh; border-radius:0 }
+  #reportDialog>header { padding:10px; gap:6px }
+  .report-workspace { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) }
+  .report-options { display:flex; gap:12px; padding:12px; border-right:0; border-bottom:1px solid var(--line) }
+  .report-options label { margin:0; flex:1; gap:4px; justify-content:flex-start }
+  .report-options :is(h3,#reportContext,#reportOutline) { display:none }
+  .report-options label select { width:calc(100% - 34px) }
+}
+@page { size:A4; margin:0 }
+@media print {
+  html,body { background:#fff!important; height:auto!important; margin:0; padding:0 }
+  body>*:not(#printout) { display:none!important }
+  dialog::backdrop { display:none!important }
+  #printout { display:block!important; zoom:1!important }
+}
+
+#printout .report-map-body .report-table :is(th,td) { padding:2.2px 6px; line-height:1.28 }
+#printout .report-map-body .report-group h3 { margin:8px 0 5px }
+#printout .report-map-body .report-copy { margin:4px 0; font-size:12px }
+#printout .report-basis-body .report-table :is(th,td) { padding:3px 7px }
+#printout .report-basis-body .report-details { margin:6px 0; font-size:12px }
+#printout .report-basis-body .report-group { margin:6px 0 }
+#printout .report-basis-body h3 { margin:11px 0 7px }
+
+@media screen {
+  #reportFrame { margin:auto; overflow:clip }
+  #reportFrame #printout { display:flow-root; transform-origin:0 0 }
+  .report-controls { display:flex; align-items:center; margin-left:12px; gap:6px; color:var(--muted); font-size:13px }
+  .report-controls button { min-height:31px; padding:0 8px; background:none }
+  .report-controls .icon-button { width:30px; border:0; color:var(--text) }
+  #prevPage svg { transform:rotate(180deg) }
+  #reportIndex { min-width:49px; text-align:center; white-space:nowrap }
+  #reportScale { width:65px; font-size:12px; font-weight:560 }
+  #reportPreview { scrollbar-gutter:stable }
+  #reportOutline button[aria-current] { background:var(--teal-soft); color:var(--teal); font-weight:630 }
+}
+@media screen and (max-width:710px) {
+  #reportDialog>header h2 { display:none }
+  .report-controls { margin:0; gap:1px; font-size:12px }
+  #reportIndex { min-width:39px }
+  #reportScale { width:49px; font-size:11px; min-height:30px; padding:0 3px }
+  #printReport { padding:5px 10px; font-size:12px }
+  #reportDialog #printReport svg { display:none }
+}
+@media screen and (max-width:375px) {
+  #reportDialog>header { padding:8px 6px; gap:2px }
+  #reportDialog button.icon-button { width:25px; min-height:29px }
+  #printReport { padding:5px 6px; font-size:11px }
+}
+@media print {
+  #printout { transform:none!important }
+}
+
+/* The overview and the comparison use the interactive maps' raw sampling grids. */
+.report-zone { display:grid; grid-template-columns:364px minmax(0,1fr); align-items:center; gap:18px; background:#f4f8fa; margin-top:14px; padding:11px 15px; font-size:13px }
+.report-zone canvas { display:block; width:100%; height:171px; object-fit:contain }
+.report-zone .zone-key { display:flex; flex-wrap:wrap; gap:6px 12px; color:#455f72; font-size:11.5px; margin:6px 0 }
+.report-zone .zone-key span { display:flex; gap:4px; align-items:center }
+.report-zone .zone-key i { display:block; width:12px; height:9px; background:white; border:1px solid #1026391a }
+.report-zone small { font-size:11.5px; color:#536978 }
+.report-zone ol { margin:4px 0 0; padding:0 }
+.report-zone li { display:grid; grid-template-columns:15px minmax(0,1fr) auto; align-items:center; gap:7px; line-height:1.65; font-size:12px }
+.report-zone li b { font-size:10px; color:white; text-align:center; background:#142f42; border-radius:50%; line-height:15px }
+.report-pair { margin:14px 0; color:#536978; font-size:12px }
+.pair-rows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+.report-pair strong { color:#17374c }
+.pair-rows canvas { width:100%; height:180px; display:block; object-fit:contain; margin-top:7px }
+.pair-signal { display:flex; align-items:center; gap:7px; margin-top:10px; background:#f0f5f7; padding:7px 10px }
+.pair-signal i { display:block; width:100px; height:7px; border-radius:1px }
+.pair-signal strong { margin-left:auto }

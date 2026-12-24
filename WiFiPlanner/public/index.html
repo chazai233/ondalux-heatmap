@@ -3,72 +3,315 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="mark.svg?v=20261224.5">
+  <link rel="preload" href="fonts/botu-latin.woff2?v=20261224.5" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/botu-sc.woff2?v=20261224.5" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face{font-family:BotuLatin;src:url("fonts/botu-latin.woff2?v=20261224.5") format("woff2");font-weight:100 900;font-display:swap}
+    @font-face{font-family:BotuSC;src:url("fonts/botu-sc.woff2?v=20261224.5") format("woff2");font-weight:100 900;font-display:swap}
+  </style>
   <title>波图 · WiFi 无线网络规划工作台</title>
-  <link rel="stylesheet" href="studio.css">
-  <link rel="stylesheet" href="layout.css" media="screen">
-  <link rel="stylesheet" href="theme.css" media="screen">
-  <link rel="stylesheet" href="theme-dark.css" media="screen">
-  <script>document.documentElement.dataset.theme=localStorage.getItem("wp-theme")||"light"</script>
+  <link rel="stylesheet" href="studio.css?v=20261224.5" media="screen">
+  <link rel="stylesheet" href="report.css?v=20261224.5">
+  <link rel="stylesheet" href="theme.css?v=20261224.5" media="screen">
+  <link rel="stylesheet" href="theme-dark.css?v=20261224.5" media="screen">
+  <link rel="stylesheet" href="layout.css?v=20261224.5" media="screen">
+  <link rel="stylesheet" href="analysis.css?v=20261224.5" media="screen">
+  <link rel="stylesheet" media="screen" href="workbench.css?v=20261224.5">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("wp-theme")||"light"}catch{document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand">
-        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-          <path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/>
-        </svg>
-        <div><strong>波图</strong><span>无线网络规划工作台</span></div>
+      <div class="brand"><div class="symbol" title="波图 · WiFi 规划"><img src="mark.svg?v=20261224.5" alt="波图"></div><strong class="wordmark">波图</strong><span class="brand-name">WiFi Planner</span></div>
+      <button id="toggleTree" class="icon-button" aria-label="切换项目面板" title="切换项目面板" data-icon="sidebar"></button>
+      <div class="menu-host project-heading">
+        <button id="projectButton" class="project-button" data-popup="projectActions" aria-label="项目菜单">
+          <span id="title">办公楼 WiFi 规划</span><i data-icon="down"></i>
+        </button>
+        <div class="popover menu" id="projectActions" hidden>
+          <button id="newBtn" data-icon="new">新建项目</button>
+          <button id="openBtn" data-icon="folder">打开项目<kbd>Ctrl O</kbd></button>
+          <button id="renameBtn" data-icon="edit">重命名</button>
+          <hr>
+          <button id="pinPlan" data-icon="flag" title="记录本层指标，调整后查看变化">设为对比基准</button>
+          <button id="loadDemo" data-icon="plan">打开虚构示例</button>
+        </div>
       </div>
-      <div class="project-heading">
-        <span class="eyebrow">当前项目</span>
-        <div class="project-title-line"><h1 id="title">办公楼 WiFi 规划</h1><span id="saveState" class="save-state">已保存</span></div>
-      </div>
-      <div class="top-actions">
-        <button id="themeToggle" class="icon-button" title="切换浅色 / 深色主题" aria-label="切换主题">◐</button>
-        <button id="help" class="icon-button" title="使用说明" aria-label="使用说明">?</button>
-        <span class="top-divider"></span>
-        <button id="openBtn">打开项目</button>
-        <button id="save">保存项目</button>
-        <button id="lux">另存 .lux</button>
-        <button id="csv">设备清单</button>
-        <button class="primary" id="exportBtn">导出热力图</button>
+      <span id="saveState" class="save-state" role="status"></span>
+      <span class="spacer"></span>
+    <nav class="rail" aria-label="工作区">
+      <button id="planMode" class="current" data-icon="plan" aria-current="page">规划工作台</button>
+      <button id="analysisMode" data-icon="chart">覆盖分析</button>
+      <button id="compareMode" data-icon="compare">方案对比</button>
+      <span class="rail-divider"></span>
+      <button id="survey" data-icon="pin">现场勘测</button>
+      <button id="report" data-icon="report">规划报告</button>
+    </nav>
+      <span class="spacer"></span>
+      <button id="themeToggle" class="round-key" data-icon="moon" aria-label="切换主题" title="切换主题"></button>
+      <button id="help" class="round-key" data-icon="help" aria-label="使用说明" title="使用说明"></button>
+      <span class="divider"></span>
+      <button id="save" class="bare" data-icon="save" title="保存为本地项目文件 (Ctrl+S)">保存</button>
+      <div class="menu-host">
+        <button id="exportMenu" class="primary" data-icon="export" data-popup="deliverableMenu">导出<i data-icon="down"></i></button>
+        <div class="popover menu align-right" id="deliverableMenu" hidden>
+          <button id="exportBtn" data-icon="image">热力图<kbd>PNG</kbd></button>
+          <button id="exportPdf" data-icon="report">覆盖报告<kbd>PDF</kbd></button>
+          <hr>
+          <button id="csv" data-icon="list">全楼设备清单<kbd>CSV</kbd></button>
+          <button id="exportMetrics" data-icon="chart">当前楼层分析<kbd>CSV</kbd></button>
+          <button id="lux" data-icon="box">Ondalux 项目<kbd>LUX</kbd></button>
+        </div>
       </div>
     </header>
 
-    <div class="subbar">
-      <div class="floorbar">
-        <span class="subbar-label">楼层</span>
-        <div id="floors"></div>
-        <button id="addFloor" class="subtle">＋ 添加楼层</button>
-      </div>
-      <div class="project-actions">
-        <button id="newBtn" class="subtle">新建项目</button>
-        <button class="secondary" id="importBtn">导入图纸</button>
-      </div>
-    </div>
-
     <main class="workbench">
-      <aside class="rail">
-        <div class="rail-heading">绘图工具</div>
-        <nav id="tools" aria-label="绘图工具">
-          <button class="on" title="选择、移动和编辑对象"><span class="tool-icon">↖</span><span>选择</span></button>
-          <button title="在平面图上放置无线路由器"><span class="tool-icon">＋</span><span>路由器</span></button>
-          <button title="逐段绘制墙体"><span class="tool-icon">╱</span><span>墙体</span></button>
-          <button title="框选需要统计覆盖率的房间"><span class="tool-icon">▧</span><span>房间</span></button>
-          <button title="用已知长度标定图纸比例"><span class="tool-icon">↔</span><span>标定</span></button>
-          <div class="rail-divider"></div>
-          <div class="zoom-grid">
-            <button id="undo" title="撤销 (Ctrl+Z)">↶ 撤销</button>
-            <button id="minus" title="缩小">−</button>
-            <button id="zoom" title="适应画布">适应</button>
-            <button id="plus" title="放大">＋</button>
+      <aside id="projectTree" aria-label="项目图层">
+        <div class="tree-scroll">
+          <div class="tree-title"><h2>项目楼层</h2><span class="spacer"></span>
+            <button id="treeAdd" title="添加楼层" aria-label="添加楼层" data-icon="plus"></button>
+            <button id="treeClose" title="收起项目" aria-label="收起项目" data-icon="close"></button>
           </div>
-        </nav>
-        <div class="rail-footer"><span class="pulse-dot"></span>本机离线计算</div>
+          <div id="levelTree"></div>
+          <div class="tree-title"><h2>图层管理</h2><span class="spacer"></span>
+            <button id="treeSettings" title="楼层与传播设置" aria-label="楼层与传播设置" data-icon="settings"></button>
+          </div>
+          <div id="layerTree"></div>
+          <div class="tree-title"><h2>本层设备</h2><span id="nodeCount"></span><span class="spacer"></span>
+            <button id="treeAddRadio" data-icon="plus" title="放置路由器" aria-label="放置路由器"></button>
+          </div>
+          <div id="nodeList"></div>
+          <div class="tree-title room-heading"><h2>房间定位</h2><span id="areaCount"></span><span class="spacer"></span>
+            <button id="treeAddArea" data-icon="plus" title="添加房间" aria-label="添加房间"></button>
+          </div>
+          <div id="areaList"></div>
+        </div>
+        <div class="tree-footer">
+          <button class="new-drawing" id="treeImport" data-icon="upload">导入图纸</button>
+        </div>
       </aside>
+      <section class="workspace" aria-label="平面规划">
+        <div class="toolstrip">
+          <nav id="tools" aria-label="绘图工具">
+            <button class="on" data-icon="cursor" title="选择与编辑 (V)">选择</button>
+            <button data-icon="wifi" title="放置路由器 (R)">路由器</button>
+            <button data-icon="wall" title="绘制墙体 (W)">墙体</button>
+            <button data-icon="area" title="框选统计区域 (A)">房间</button>
+            <button data-icon="ruler" title="标定比例 (C)">标定</button>
+            <button id="panMode" data-icon="hand" title="平移画布 (H)，也可按住空格拖动">平移</button>
+            <span class="divider"></span>
+            <button id="detect" data-icon="scan" title="从图纸提取候选墙体">自动识墙</button>
+          </nav>
+          <span class="spacer"></span>
+          <button id="undo" class="icon-button" data-icon="undo" title="撤销 (Ctrl+Z)" aria-label="撤销" disabled></button>
+          <button id="redo" class="icon-button" data-icon="redo" title="重做 (Ctrl+Y)" aria-label="重做" disabled></button>
+          <span class="divider"></span>
+          <button id="importBtn" data-icon="upload" title="导入图片、PDF、DXF、DWG">导入图纸</button>
+        </div>
 
-      <section class="workspace">
+        <div class="canvas-card" id="board">
+          <div class="board-head" id="boardControls">
+            <div class="menu-host">
+              <button id="floorButton" class="floating" data-popup="floorMenu" data-icon="floors"><span id="canvasFloor">楼层</span><i data-icon="down"></i></button>
+              <div id="floorMenu" class="popover menu" hidden>
+                <div id="floors"></div>
+                <hr><button id="addFloor" data-icon="plus">添加楼层</button>
+                <button id="floorSettings" data-icon="settings">楼层与传播设置</button>
+              </div>
+            </div>
+            <div class="view-picker" role="group" aria-label="视图切换">
+              <button id="flatView" data-icon="plan" aria-pressed="true" title="平面编辑">2D</button>
+              <button id="three" data-icon="cube" aria-pressed="false" title="三维视图">3D</button>
+            </div>
+            <div class="selector floating">
+              <i data-icon="heat"></i>
+              <select id="layer" aria-label="分析图层"><option>信号强度</option><option>达标区域</option><option>信道重叠</option><option>仅看底图</option><option>信噪比 SNR</option><option>信干噪比 SINR</option><option>可见设备数</option></select>
+              <i data-icon="down"></i>
+            </div>
+            <div class="band-picker floating" role="group" aria-label="频段">
+              <select id="band" hidden aria-label="频段"><option>2.4 GHz</option><option selected>5 GHz</option><option>6 GHz</option></select>
+              <button data-band="0">2.4 GHz</button><button data-band="1" aria-pressed="true">5 GHz</button><button data-band="2">6 GHz</button>
+            </div>
+            <span class="spacer"></span>
+            <div class="quick-buttons floating">
+              <button class="drawing-toggle icon-button" data-icon="eye" aria-label="查看原图" title="查看原图 (B)" aria-pressed="false"></button>
+              <button id="spaceControls" class="icon-button" data-icon="floors" aria-label="立体分层与剖切" title="立体分层与剖切" data-popup="spaceSheet"></button>
+              <button id="display" class="icon-button" data-icon="settings" aria-label="图层与显示设置" data-popup="displayMenu" title="图层与显示设置"></button>
+              <button id="focusMap" class="icon-button" data-icon="expand" title="专注模式 (F)" aria-label="专注模式" aria-pressed="false"></button>
+            </div>
+            <section class="popover control-sheet align-right" id="displayMenu" hidden>
+              <h3>图层与显示</h3>
+              <label>数据来源<select id="source"><option>规划预测</option><option>实测插值</option><option>实测减预测</option><option>模拟样本</option></select></label>
+              <label>信号目标 dBm<input type="number" id="target" value="-67" min="-95" max="-35"></label>
+              <label>热图透明度<input type="range" id="opacity" value="23"><output id="alpha"></output></label>
+              <hr>
+              <div class="switch-grid">
+                <label><input type="checkbox" data-map="labels" checked>房间名称</label>
+                <label><input type="checkbox" data-map="aps" checked>路由器</label>
+                <label><input type="checkbox" data-map="contours" checked>等值线</label>
+                <label><input type="checkbox" data-map="walls" checked>建模墙体</label>
+                <label><input type="checkbox" data-map="dimensions" checked>尺寸标注</label>
+                <label><input type="checkbox" data-map="samples" checked>勘测点</label>
+                <label><input type="checkbox" data-map="grid" checked>背景网格</label>
+                <label><input type="checkbox" data-map="furniture" checked>原始底图</label>
+              </div>
+            </section>
+          </div>
+          <div id="stage" tabindex="0" aria-label="楼层图，滚轮缩放，按住空格拖动平移"><canvas id="map" aria-label="可编辑的无线覆盖热力图"></canvas>
+            <div id="mapTip" hidden></div>
+            <div id="onboard" hidden></div>
+          </div>
+          <div class="board-foot">
+            <div class="legend-scale floating"><span id="low"></span><div class="cbar"><i></i><em id="ticks"></em></div><span id="high">dBm</span></div>
+            <div class="spacer"></div>
+            <div id="mapScale" aria-label="比例尺"></div>
+            <div class="zoom-grid floating">
+              <button id="minus" class="icon-button" data-icon="minus" title="缩小" aria-label="缩小"></button>
+              <button id="zoom" title="恢复初始比例">100%</button>
+              <button id="plus" class="icon-button" data-icon="plus" title="放大" aria-label="放大"></button>
+              <span class="divider"></span>
+              <button id="fitBtn" class="icon-button" data-icon="fit" aria-label="适应画布" title="适应画布 (0)"></button>
+            </div>
+          </div>
+          <div id="note" role="status" hidden></div>
+        </div>
+        <section class="pulse" aria-label="当前楼层覆盖摘要">
+          <button id="coverageCard" class="signal-figure" title="查看完整覆盖分析">
+            <span id="scopeMetric"></span><strong id="scopeValue"></strong>
+            <span id="scopeSub"></span>
+          </button>
+          <div id="spectrum">
+            <div class="spectrum-title"><strong id="histTitle">信号强度分布</strong><span id="histMetric"></span></div>
+            <div id="histPlot"></div>
+          </div>
+          <div id="exceptions">
+            <div class="spectrum-title"><strong id="weakHeading"></strong><button id="openStats" class="link">查看全部<i data-icon="right"></i></button></div>
+            <div id="weakQueue"></div>
+          </div>
+          <div id="drawingActions">
+            <button id="runOptimize" class="primary" data-icon="locate">优化布点</button>
+            <button id="showData" data-icon="list">房间明细</button>
+          </div>
+        </section>
+        <section id="dock" class="dock" hidden>
+          <div class="dock-head">
+            <button class="active" data-dock="rooms">房间明细</button>
+            <button data-dock="radios">设备清单</button>
+            <small id="dockCount" aria-live="polite"></small>
+            <span class="spacer"></span>
+            <div class="dock-search"><i data-icon="search"></i><input id="dockFind" type="search" placeholder="搜索当前列表" aria-label="搜索当前列表"></div>
+            <button class="icon-button" id="dockClose" data-icon="close" title="收起列表" aria-label="收起列表"></button>
+          </div>
+          <div class="table-wrap"><table class="data-table" id="dockTable"></table></div>
+        </section>
+      </section>
+
+      <aside class="inspector" aria-label="规划面板" hidden>
+        <button class="icon-button" data-icon="close" id="closeInspector" title="收起面板" aria-label="收起面板"></button>
+        <div class="inspector-tabs" role="tablist" aria-label="参数面板">
+          <button class="active" data-tab="layer">覆盖概览</button>
+          <button data-tab="device">对象属性</button>
+          <button data-tab="building">楼层设置</button>
+        </div>
+        <div class="inspector-content">
+          <section data-panel="layer">
+            <div id="setup" hidden></div>
+            <div class="overview">
+              <div class="section-head"><h3>面积覆盖率</h3><button id="basisLink" class="icon-button" data-icon="info" title="计算依据与误差范围" aria-label="计算依据"></button><span class="spacer"></span><button class="link" id="openAnalysis">详细分析<i data-icon="arrow"></i></button></div>
+              <div id="signalDial">
+                <div class="live-summary"><span id="qualityDial"></span>
+                  <div><strong id="planCoverage">—</strong><span class="dial-title">面积覆盖率</span></div>
+                </div>
+                <div id="qualityBar" aria-label="采样点信号质量分布"></div>
+              </div>
+              <span id="coverageDelta"></span>
+              <div id="statsPair"></div>
+              <button id="goalButton" class="goal-link"></button>
+              <div id="planActions">
+                <button id="suggestLayout" class="secondary" data-icon="locate" title="比较优化前后的点位和房间覆盖">优化布点</button>
+                <button id="suggestChannels" data-icon="wifi" title="检查同频设备、带宽和信道调整建议">信道建议</button>
+              </div>
+            </div>
+            <div class="room-list">
+              <div class="section-head"><h3>房间覆盖</h3><span id="roomTally"></span><span class="spacer"></span><button id="filterWeak" class="link">只看未达标</button></div>
+              <div class="room-label"><button id="roomSort" class="bare" data-icon="sort">覆盖率升序</button><span>达标线 90%</span></div>
+              <div id="ranked"></div>
+            </div>
+            <div id="bandSummary"></div>
+            <div id="qualityReview" hidden>
+              <div class="section-head"><h3>预测复核</h3><span class="spacer"></span><button id="startReview" class="link">现场勘测<i data-icon="arrow"></i></button></div>
+              <dl id="reviewStats"></dl>
+              <button class="link" id="reviewLink">查看假设与误差来源<i data-icon="right"></i></button>
+            </div>
+          </section>
+          <section data-panel="device" hidden>
+            <div class="section-heading"><h3 id="selection">对象属性</h3><button class="icon-button" id="deselect" data-icon="close" title="取消选择" aria-label="取消选择"></button></div>
+            <div id="objectMeta"></div>
+            <div id="device">
+              <button id="chooseModel" class="choose-model" aria-haspopup="dialog">
+                <i data-icon="wifi"></i><span><b id="deviceModel"></b><small id="deviceVendor"></small></span><span class="link">设备库<i data-icon="right"></i></span>
+              </button>
+              <div class="radio-summary" id="radioSummary" aria-label="频段开关与主信道"></div>
+              <div class="radio-field">
+                <label><span id="activeBandName">启用本频段</span><input type="checkbox" id="enabled"></label>
+                <div id="radioHint" class="inline-note" hidden></div>
+                <div class="radio-params">
+                  <label>发射功率 dBm<input type="number" id="power" min="0" max="35" step=".5" value="20"></label>
+                  <label>主信道<select id="channel"></select></label>
+                  <label>带宽 MHz<select id="width"><option>20</option><option>40</option><option>80</option><option>160</option><option>320</option></select></label>
+                  <label>增益 dBi<input id="gain" type="number" min="-10" max="40" step=".1" value="0"></label>
+                </div>
+              </div>
+              <details open><summary>安装参数</summary>
+                <label>安装高度 m<input id="mount" type="number" min="0" max="100" step=".1" value="2.6"></label>
+                <label>壁挂定向<input id="wallAP" type="checkbox"></label>
+                <label>朝向 °<input type="number" id="angle" min="-360" max="360" value="0"></label>
+              </details>
+              <button id="store" class="wide" data-icon="save">保存为自定义型号</button>
+            </div>
+            <div id="wall" hidden>
+              <label>材料<select id="material"></select></label>
+              <label>厚度 cm<input id="thick" type="number" min="1" max="150" value="20"></label>
+              <p id="loss" class="inline-note"></p>
+            </div>
+            <div id="room" hidden>
+              <label>房间名称<input id="roomName" maxlength="60"></label>
+              <div id="roomMetrics"></div>
+            </div>
+            <p id="removeRow"><button class="danger wide" id="removeBtn" data-icon="trash">删除选中项</button></p>
+            <div id="deviceTools">
+              <h4>布点与信道</h4>
+              <button id="auto" class="wide">自动分配信道</button>
+            </div>
+          </section>
+          <section data-panel="building" hidden>
+            <div class="section-heading"><h3>楼层与比例</h3></div>
+            <label>楼层名称<input id="floorName" maxlength="60"></label>
+            <p id="scale" class="inline-note"></p>
+            <button id="recalibrate" data-icon="ruler" class="wide">重新标定</button>
+            <button id="editBoundary" data-icon="outline" class="wide">编辑楼层轮廓</button>
+            <p id="boundaryInfo" class="inline-note"></p>
+            <button id="drop" data-icon="trash" class="danger wide">移除当前楼层</button>
+          </section>
+        </div>
+        <button class="diagnose-link" id="diagnose"><i data-icon="alert"></i><span id="diagnosticStatus">风险诊断</span><span class="spacer"></span><i data-icon="right"></i></button>
+      </aside>
+      <footer id="statusBar" class="statusbar">
+        <button id="dockToggle" data-icon="panel" class="icon-button" aria-label="展开对象列表" title="对象列表"></button>
+        <span id="readout"></span><span class="spacer"></span>
+        <span id="scaleLabel"></span>
+        <button id="modelInfo" data-icon="info">计算依据</button>
+      </footer>
+    </main>
+    <section id="analysisPage" class="data-page" hidden>
+      <div class="page-head">
+        <h1 id="pageName">覆盖分析</h1>
+        <div id="pageControls"></div>
+        <span class="spacer"></span><span id="analysisSourceBadge" class="analysis-badge"></span>
+        <button id="exportAnalysis" data-icon="export">导出分析 CSV</button>
+      </div>
+      <div class="data-inner">
         <div class="kpi-strip">
           <div class="kpi kpi-main">
             <span>面积覆盖率</span>
@@ -76,37 +319,14 @@
             <p id="scope"></p>
           </div>
           <div class="kpi"><span>平均信号</span><strong id="avgSignal">—</strong><small>当前频段</small></div>
-          <div class="kpi"><span>P5 边缘信号</span><strong id="edgeSignal">—</strong><small>5% 最弱采样点</small></div>
+          <div class="kpi"><span>P5 边缘信号</span><strong id="edgeSignal">—</strong><small>第 5 百分位</small></div>
           <div class="kpi"><span>房间达标率</span><strong id="roomPassRate">—</strong><small id="roomPassSub">—</small></div>
           <div class="kpi"><span>最弱房间</span><strong id="weakRoom">—</strong><small id="weakRoomSub">—</small></div>
-          <div class="kpi kpi-health"><span>方案健康度</span><strong id="healthScore">—</strong><small id="healthGrade">—</small></div>
-          <div class="kpi"><span>资产</span><strong id="assetCount">—</strong><small id="roomCount">—</small></div>
-        </div>
-
-        <div class="canvas-card">
-          <div class="canvas-head">
-            <div><span class="eyebrow">2D 平面</span><strong id="canvasFloor">—</strong></div>
-            <div class="canvas-meta"><span id="readout">移动鼠标查看信号</span><span id="scaleLabel"></span></div>
-          </div>
-          <div id="stage"><canvas id="map"></canvas></div>
-          <div class="legend-bar">
-            <div class="legend-scale"><span id="low">-85</span><div class="cbar"><i></i><em id="ticks"></em></div><span id="high">-45 dBm</span></div>
-            <p id="note"></p>
-          </div>
+          <div class="kpi kpi-health"><span>方案评分</span><strong id="healthScore">—</strong><small id="healthGrade">—</small></div>
+          <div class="kpi"><span>本层对象</span><strong id="assetCount">—</strong><small id="roomCount">—</small></div>
         </div>
 
         <div class="bottom-card analysis-center">
-          <div class="analysis-head">
-            <div>
-              <span class="eyebrow">分析中心 · ANALYSIS CENTER</span>
-              <h3>覆盖与信道分析</h3>
-              <p>统一传播模型口径，覆盖质量、房间达标、跨层干扰与信道规划在同一套结果中计算</p>
-            </div>
-            <div class="analysis-actions">
-              <span id="analysisSourceBadge" class="analysis-badge">规划预测</span>
-              <button id="exportAnalysis" class="secondary">导出分析 CSV</button>
-            </div>
-          </div>
           <div class="analysis-tabs" role="tablist" aria-label="分析视图">
             <button class="active" data-analysis-tab="overview">总览</button>
             <button data-analysis-tab="rooms">房间明细</button>
@@ -116,39 +336,52 @@
           </div>
           <div class="analysis-panels">
             <section data-analysis-panel="overview" class="analysis-panel">
-              <div id="analysisVerdict" class="analysis-verdict"></div>
+              <article id="coverageStudy" class="coverage-study">
+                <div id="analysisVerdict" class="analysis-verdict"></div>
+                <div id="zoneStudy" class="zone-study">
+                  <section class="zone-plot">
+                    <div class="zone-top">
+                      <h4 id="zoneTitle">覆盖分布</h4>
+                      <div id="zoneLegend"></div>
+                    </div>
+                    <div id="zoneScene"><canvas id="zoneMap" aria-label="本层覆盖分布，可在右侧列表选择房间"></canvas></div>
+                    <footer><span id="zoneReadout"></span><span id="zoneUnits"></span></footer>
+                  </section>
+                  <section class="zone-list">
+                    <div class="subheading">
+                      <h4 id="zoneLabel">房间覆盖率</h4>
+                      <button id="zoneAll">房间明细</button>
+                    </div>
+                    <div id="stats"></div>
+                    <span id="range"></span>
+                  </section>
+                </div>
+              </article>
               <div class="analysis-grid">
                 <div class="analysis-block analysis-summary-block">
-                  <h4>关键指标</h4>
+                  <h4>链路质量</h4>
                   <div id="analysisSummary" class="analysis-summary"></div>
                 </div>
                 <div class="analysis-block analysis-chart-block">
-                  <h4>RSSI 分布</h4>
+                  <h4>信号分布 <small id="histogramLabel"></small></h4>
                   <canvas id="rssiHistogram" aria-label="RSSI 分布直方图"></canvas>
-                  <p class="chart-note">采样点分布 · 虚线为当前达标阈值</p>
+                  <p class="chart-note"></p>
                 </div>
                 <div class="analysis-block analysis-floor-block">
-                  <h4>楼层对比</h4>
+                  <h4 id="floorTitle">楼层对比</h4>
                   <div id="floorComparison" class="floor-comparison"></div>
                 </div>
               </div>
               <div class="analysis-block analysis-metrics-block section-gap">
-                <h4>采样质量</h4>
+                <h4>采样统计</h4>
                 <div id="overviewMetrics" class="overview-metrics"></div>
-              </div>
-              <div class="room-quick">
-                <div class="subheading">
-                  <div><span class="eyebrow">ROOM QUICK VIEW</span><h4>房间速览</h4></div>
-                  <span id="range"></span>
-                </div>
-                <div id="stats"></div>
               </div>
             </section>
             <section data-analysis-panel="rooms" class="analysis-panel" hidden>
               <div class="analysis-toolbar">
-                <div><span class="eyebrow">ROOM DETAIL</span><h4>逐房间覆盖质量</h4></div>
+                <div><h4>逐房间覆盖质量</h4></div>
                 <div class="sort-buttons">
-                  <button data-room-sort="coverage">达标率</button>
+                  <button data-room-sort="coverage">覆盖率</button>
                   <button data-room-sort="avg">平均信号</button>
                   <button data-room-sort="min">最弱信号</button>
                   <button data-room-sort="area">面积</button>
@@ -193,7 +426,7 @@
                 </div>
               </div>
               <div class="analysis-block section-gap">
-                <h4>弱覆盖盲点 <small>按预测 RSSI 从低到高，最多显示 10 处</small></h4>
+                <h4>弱覆盖盲点 <small>每个房间优先取最弱点，点击行可在图纸定位</small></h4>
                 <div class="table-wrap"><table class="data-table analysis-table" id="blindSpotTable"></table></div>
                 <p id="blindSpotMeta" class="table-meta"></p>
               </div>
@@ -204,67 +437,109 @@
             </section>
           </div>
         </div>
-      </section>
 
-      <aside class="inspector">
-        <div class="inspector-tabs" role="tablist" aria-label="参数面板">
-          <button class="active" data-tab="layer">显示</button>
-          <button data-tab="device">设备</button>
-          <button data-tab="building">楼宇</button>
-          <button data-tab="analysis">分析</button>
-        </div>
-        <div class="inspector-content">
-          <section data-panel="layer">
-            <div class="section-heading"><h3>热力图设置</h3><p>切换预测来源、频段与热力图层</p></div>
-            <label>数据来源<select id="source"><option>规划预测</option><option>实测插值</option><option>实测减预测</option><option>模拟样本</option></select></label>
-            <label>频段<select id="band"><option>2.4 GHz</option><option selected>5 GHz</option><option>6 GHz</option></select></label>
-            <label>显示图层<select id="layer"><option>信号强度</option><option>达标区域</option><option>信道重叠</option><option>仅看底图</option><option>信噪比 SNR</option><option>信干噪比 SINR</option><option>可见 AP 数</option></select></label>
-            <label>达标值 dBm<input type="number" id="target" value="-67" min="-95" max="-35"></label>
-            <label>热力图透明度<input type="range" id="opacity" value="35"></label>
-            <div class="diagnostic-card">
-              <span>方案诊断</span>
-              <p id="diagnosticsText">运行诊断，检查弱覆盖房间、信道冲突和设备分布。</p>
-              <button id="diagnose" class="secondary wide">运行方案诊断</button>
-            </div>
-          </section>
-
-          <section data-panel="device" hidden>
-            <div class="section-heading"><h3 id="selection">设备设置</h3><p>选择平面图中的路由器、墙体或房间进行编辑</p></div>
-            <div id="device">
-              <label>功率 dBm<input type="number" id="power" min="0" max="35" value="20"></label>
-              <label>信道<select id="channel"></select></label>
-              <button id="auto" class="secondary wide">自动分配信道</button>
-            </div>
-            <div id="wall" hidden>
-              <label>材料<select id="material"></select></label>
-              <label>厚度 cm<input id="thick" type="number" min="1" max="150" value="20"></label>
-              <p id="loss" class="inline-note"></p>
-            </div>
-            <div id="room" hidden>
-              <label>房间名称<input id="roomName"></label>
-            </div>
-            <p id="removeRow"><button class="danger wide" id="removeBtn">删除选中项</button></p>
-          </section>
-
-          <section data-panel="building" hidden>
-            <div class="section-heading"><h3>楼层设置</h3><p>标定比例、层高与跨楼层传播参数</p></div>
-            <label>楼层名称<input id="floorName"></label>
-            <p id="scale" class="inline-note"></p>
-            <button id="drop" class="danger wide">移除当前楼层</button>
-          </section>
-          <section data-panel="analysis" hidden>
-            <div class="section-heading"><h3>方案分析</h3><p>覆盖质量、楼层对比与优先处理事项</p></div>
-            <div id="inspectorAnalysis"></div>
-          </section>
-        </div>
-      </aside>
-    </main>
-
-    <footer class="app-footer">
-      <span>预测结果仅供规划，请以现场实测为准。</span>
-      <span>基于 <a href="https://github.com/chazai233/ondalux-heatmap" target="_blank" rel="noopener">Ondalux Heatmap</a> 传播模型与材料库 · <a href="LICENSE.txt" target="_blank">MIT 许可</a></span>
-    </footer>
+      </div>
+      <div id="comparePage" hidden></div>
+    </section>
   </div>
+  <div id="toast" role="status" hidden></div>
+  <div id="dropZone" hidden><div><i data-icon="upload"></i><b>松开以导入文件</b><span>底图、规划工程或实测 CSV</span></div></div>
+  <dialog id="fileProgress" aria-labelledby="fileStatus">
+    <i data-icon="folder"></i><div><strong id="fileStatus"></strong><p id="fileName"></p><progress aria-label="处理进度"></progress></div>
+  </dialog>
+  <dialog id="modelLibrary" aria-labelledby="libraryTitle">
+    <header class="dialog-head">
+      <h2 id="libraryTitle"><i data-icon="box"></i>设备库</h2><span id="libraryCount"></span>
+      <button data-close class="icon-button push" data-icon="close" aria-label="关闭设备库"></button>
+    </header>
+    <div class="catalog-toolbar">
+      <input type="search" id="modelSearch" placeholder="搜索厂商、型号或 Wi-Fi 标准" aria-label="搜索设备库" maxlength="80">
+      <select id="vendor" aria-label="厂商"></select>
+      <label><input type="checkbox" id="matchBand"><span id="filterBand"></span></label>
+    </div>
+    <div class="catalog-columns">
+      <div id="models" aria-label="型号列表"></div>
+      <section id="spec" aria-label="设备参数预览"></section>
+    </div>
+    <footer class="dialog-foot">
+      <button id="deletePreset" class="danger" data-icon="trash" hidden>删除自定义型号</button>
+      <span class="spacer"></span>
+      <button data-close>取消</button>
+      <button class="primary" id="apply">应用型号</button>
+    </footer>
+  </dialog>
+  <dialog id="outlineDialog" aria-labelledby="outlineTitle">
+    <section class="outline-shell">
+      <header class="dialog-head"><h2 id="outlineTitle"><i data-icon="outline"></i>楼层轮廓</h2><span id="outlineFloor"></span>
+        <button class="icon-button push" id="outlineClose" data-icon="close" aria-label="关闭"></button></header>
+      <div class="outline-actions">
+        <button id="outlineDraw" data-icon="edit">重新描绘</button><button id="outlineAll" data-icon="fit">整张图纸</button>
+        <span class="divider"></span>
+        <button class="icon-button" id="outlineBack" data-icon="undo" title="撤销轮廓操作 (Ctrl+Z)" aria-label="撤销轮廓操作"></button>
+        <button class="icon-button" id="outlineForward" data-icon="redo" title="重做轮廓操作 (Ctrl+Y)" aria-label="重做轮廓操作"></button>
+        <span class="spacer"></span>
+        <button class="icon-button" id="outlineMinus" data-icon="minus" aria-label="缩小"></button>
+        <button class="bare" id="outlineFit" title="适应窗口">100%</button>
+        <button class="icon-button" id="outlinePlus" data-icon="plus" aria-label="放大"></button>
+      </div>
+      <div id="outlineStage"><canvas id="outlineMap" aria-label="楼板轮廓编辑画布" tabindex="0"></canvas>
+        <div id="outlineMetrics"></div>
+      </div>
+      <div class="outline-info">
+        <div id="outlineCoord">
+          <select id="corner" aria-label="顶点"></select>
+          <label>X<input id="cornerX" type="number" step="any"></label>
+          <label>Y<input id="cornerY" type="number" step="any"></label>
+          <span id="cornerUnit"></span>
+          <button id="deleteCorner" class="icon-button" data-icon="trash" title="移除当前顶点 (Delete)" aria-label="移除当前顶点"></button>
+        </div>
+        <p id="outlineHint" aria-live="polite"></p>
+      </div>
+      <footer class="dialog-foot"><span>限定热力图、统计范围和三维楼板。已建模的墙与设备仍参与传播计算。</span>
+        <button id="outlineCancel">取消</button><button class="primary" id="outlineApply">应用轮廓</button></footer>
+    </section>
+  </dialog>
+  <dialog id="optimize" aria-labelledby="optTitle">
+    <header class="dialog-head"><h2 id="optTitle"><i data-icon="locate"></i>优化设备位置</h2><span id="optDetails"></span>
+      <button class="icon-button push" aria-label="关闭" data-icon="close" onclick="this.closest('dialog').close()"></button></header>
+    <div class="opt-filters">
+      <label>每台最多移动<select id="optLimit"><option value="1.5">1.5 m</option><option value="3">3 m</option><option value="5" selected>5 m</option><option value="10">10 m</option><option value="0">不限距离</option></select></label>
+      <label><input type="checkbox" id="optGuard" checked>保持已达标房间 ≥ 90%</label>
+      <span id="optFixed"></span>
+    </div>
+    <div id="optBody"></div>
+    <footer class="dialog-foot"><span id="optMessage"></span><button id="optCancel">取消</button><button class="primary" id="optApply">应用建议</button></footer>
+  </dialog>
+
+  <dialog id="promptDialog" aria-labelledby="promptTitle"><form id="promptForm">
+    <h2 id="promptTitle"></h2><p id="promptBody"></p><div id="promptFields"></div>
+    <footer><button type="button" id="promptCancel">取消</button><button type="submit" class="primary" id="promptAccept">确定</button></footer>
+  </form></dialog>
+  <dialog id="reportDialog" aria-labelledby="reportTitle">
+    <header>
+      <h2 id="reportTitle">报告预览</h2>
+      <div class="report-controls">
+        <button id="prevPage" class="icon-button" aria-label="上一页" title="上一页" data-icon="right"></button>
+        <span id="reportIndex">—</span>
+        <button id="nextPage" class="icon-button" aria-label="下一页" title="下一页" data-icon="right"></button>
+        <button id="reportScale" title="切换实际大小与适应窗口" aria-label="切换实际大小与适应窗口">适应</button>
+      </div>
+      <span class="spacer"></span>
+      <button id="printReport" data-icon="report" class="primary">打印 / 保存 PDF</button>
+      <button id="closeReport" data-icon="close" class="icon-button" aria-label="关闭"></button>
+    </header>
+    <div class="report-workspace">
+      <aside class="report-options">
+        <h3>图册范围</h3>
+        <label>楼层<select id="reportFloors"><option>全部楼层</option><option>当前楼层</option></select></label>
+        <label>频段<select id="reportBands"><option>全部频段</option><option>当前频段</option></select></label>
+        <p id="reportContext"></p>
+        <h3>目录</h3>
+        <nav aria-label="报告目录" id="reportOutline"></nav>
+      </aside>
+      <div id="reportPreview" tabindex="0"></div>
+    </div>
+  </dialog>
 
   <input type="file" id="file" hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.dxf,.dwg">
   <input type="file" id="project" hidden accept=".json,.lux,.hcraft">
@@ -275,24 +550,31 @@
       <button class="icon-button" onclick="this.closest('dialog').close()" aria-label="关闭">×</button>
     </div>
     <div class="guide-steps">
-      <article><b>01</b><h3>导入并标定图纸</h3><p>支持 PNG、JPG、WebP、PDF、DXF 与 DWG。新建楼层后导入平面图，再用「标定」点击已知长度的两端并输入实际米数。</p></article>
+      <article><b>01</b><h3>导入并标定图纸</h3><p>支持 PNG、JPG、WebP、PDF、DXF 与 DWG。新建楼层后导入平面图，选择已知长度的两端标定米数。用「楼层设置」中的「编辑楼层轮廓」排除室外区域。</p></article>
       <article><b>02</b><h3>识别或描绘墙体</h3><p>「自动识墙」会从 PDF 矢量路径或图纸图像中提取候选墙。确认前可以逐条修改坐标、材料、厚度，也可以手动画墙或删除误判。</p></article>
       <article><b>03</b><h3>布置路由器与房间</h3><p>选择设备库型号后在平面图放置路由器。用「房间」框选统计区域，拖动路由器会实时重算信号、SNR、SINR 与信道干扰。</p></article>
       <article><b>04</b><h3>三维检查与现场勘测</h3><p>「立体视图」可旋转、平移、缩放并分层查看墙体、热力图和路由器。现场勘测可导入 CSV、手工记录或调用本机网卡扫描。</p></article>
       <article><b>05</b><h3>导出方案成果</h3><p>保存 JSON 可完整恢复项目，另存 .lux 便于与原版 Ondalux 交换。报告包含封面、逐层指标、房间覆盖表、设备表和风险提示。</p></article>
     </div>
-    <div class="guide-foot"><span>快捷键：Esc 取消操作 · Delete 删除选中 · Ctrl+Z 撤销 · Ctrl+Y 重做</span><button class="primary" onclick="this.closest('dialog').close()">开始规划</button></div>
+    <p class="credit">本机计算，规划结果需现场复测。基于 <a href="https://github.com/chazai233/ondalux-heatmap" target="_blank" rel="noopener">Ondalux Heatmap</a> · <a href="LICENSE.txt" target="_blank">MIT 许可</a></p>
+    <div class="guide-foot"><span>V 选择 · R 设备 · W 墙体 · A 房间 · 空格拖动 · F 专注模式 · Ctrl+Z 撤销</span><button class="primary" onclick="this.closest('dialog').close()">开始规划</button></div>
   </dialog>
 
-  <script src="app.js"></script>
-  <script src="rf.js"></script>
-  <script src="exchange.js"></script>
-  <script src="scene.js"></script>
-  <script src="studio.js"></script>
-  <script src="analytics.js"></script>
-  <script src="tools.js"></script>
-  <script src="layout.js"></script>
-  <script src="trust.js"></script>
-  <script type="module" src="scene3d.js"></script>
+  <script src="controls.js?v=20261224.5"></script>
+  <script src="app.js?v=20261224.5"></script>
+  <script src="rf.js?v=20261224.5"></script>
+  <script src="exchange.js?v=20261224.5"></script>
+  <script src="scene.js?v=20261224.5"></script>
+  <script src="studio.js?v=20261224.5"></script>
+  <script src="devices.js?v=20261224.5"></script>
+  <script src="analytics.js?v=20261224.5"></script>
+  <script src="drawing.js?v=20261224.5"></script>
+  <script src="outline.js?v=20261224.5"></script>
+  <script src="tools.js?v=20261224.5"></script>
+  <script src="layout.js?v=20261224.5"></script>
+  <script src="project-tree.js?v=20261224.5"></script>
+  <script src="compare.js?v=20261224.5"></script>
+  <script src="trust.js?v=20261224.5"></script>
+  <script type="module" src="scene3d.js?v=20261224.5"></script>
 </body>
 </html>

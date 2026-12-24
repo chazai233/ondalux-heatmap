@@ -26,8 +26,7 @@ function strength(l,t,b,x,y){
   if(!det)continue
   const u=(px*dy-py*dx)/det,s=(px*ry-py*rx)/det
   if(u>0&&u<1&&s>=0&&s<1){
-   const row=materials[w[4]]
-   v-=(w[6]?.[b]??row[b+1])*(row[4]?clamp(w[5]/row[4],.1,5):1)
+   v-=wallLoss(w,b)
   }
  }
  return v
@@ -36,9 +35,9 @@ function signal(a,x,y){
  const t=transmitter(f,f,a,band())
  return t?strength(f,t,band(),x,y):-Infinity
 }
-function transmittersFor(l,b){
+function transmittersFor(l,b,devices=l.a){
  const li=floors.indexOf(l)
- return floors.flatMap((q,i)=>q.scale&&Math.abs(i-li)<=(l.local?0:2)?q.a.map((a,ai)=>{
+ return floors.flatMap((q,i)=>q.scale&&Math.abs(i-li)<=(l.local?0:2)?(q===l?devices:q.a).map((a,ai)=>{
   const t=transmitter(l,q,a,b)
   return t?{...t,floor:q,floorIndex:i,apIndex:ai}:null
  }).filter(Boolean):[])
@@ -61,11 +60,12 @@ function overlapMHz(b,a,r){
  const x=lower(b,a),y=lower(b,r)
  return Math.max(0,Math.min(x+a.width,y+r.width)-Math.max(x,y))
 }
+function noiseFloor(l,width){return -174+10*Math.log10(width*1e6)+(l.noise??7)}
 function metrics(l,b,rows){
  let best=null
  for(const r of rows)if(!best||r.v>best.v)best=r
  if(!best)return null
- const noise=-174+10*Math.log10(best.width*1e6)+(l.noise??7),snr=best.v-noise
+ const noise=noiseFloor(l,best.width),snr=best.v-noise
  let mw=10**(noise/10),count=0,over=0
  for(const r of rows){
   if(r.v>=(l.target??-67))count++
@@ -94,13 +94,13 @@ function inverse(points){
  }
  return m.map(row=>row.slice(n))
 }
-function evaluator(l,b,source){
- const tx=transmittersFor(l,b)
+function evaluator(l,b,source,devices=l.a){
+ const tx=transmittersFor(l,b,devices)
  const predict=(x,y)=>metrics(l,b,tx.map(t=>({...t.r,v:strength(l,t,b,x,y)})))
  if(!source)return tx.length?predict:null
  const groups=new Map(),sites=new Map()
  for(const r of l.samples||[]){
-  if(r.band!==b||l.ssid&&r.ssid!==l.ssid||!!r.sim!==(source===3))continue
+  if(r.band!==b||!r.sim&&l.ssid&&r.ssid!==l.ssid||!!r.sim!==(source===3))continue
   const key=r.bssid+' '+r.channel,site=r.x+','+r.y
   if(!groups.has(key))groups.set(key,{channel:r.channel,values:new Map()})
   sites.set(site,[r.x,r.y])
@@ -133,7 +133,27 @@ function evaluator(l,b,source){
  }
 }
 const ranges=[[-85,-45,'dBm'],[0,1,'达标'],[0,4,'台'],[0,0,''],[0,50,'dB'],[-10,40,'dB'],[0,4,'台']]
-function rangeFor(k,s){return s===2?[-(k===1?1:15),k===1?1:15,k===1?'':ranges[k][2]]:ranges[k]}
+function rangeFor(k,s) {
+ if(s!==2 || k===3)return ranges[k]
+ const limit=k===1?1:[2,6].includes(k)?4:15
+ return [-limit,limit,k===0?'dB':k===1?'':ranges[k][2]]
+}
+function mapColor(value,k,s,lo,hi){
+ if(s===2) {
+  const scale=clamp(Math.abs(value)/hi,0,1)
+  return (value<0?[20,113,186]:[221,78,35]).map(c=>248+(c-248)*scale)
+ }
+ if(k===1)return value>=.5?[34,187,150]:[244,119,79]
+ const t=(value-lo)/(hi-lo||1)
+ return rgb(-85+40*(k===2?1-t:t))
+}
+function colorKey(k,s){
+ const [lo,hi,unit]=rangeFor(k,s)
+ const binary=k===1 && s!==2
+ const stops=binary?[0,.49999,.5,1]:s===2?[0,.5,1]:colors.map((_,i)=>i/(colors.length-1))
+ const labels=k===3?[]:binary?['未达标','达标']:s===2?[-hi,0,hi]:Array.from({length:5},(_,n)=>lo+(hi-lo)*n/4)
+ return {unit:binary?'':unit,labels,stops:stops.map(t=>[t,`rgb(${mapColor(lo+t*(hi-lo),k,s,lo,hi).map(Math.round)})`])}
+}
 function smoothField(v,cols,rows,r,mask){
  // Masked box blur: cells outside the building neither give nor take value,
  // so the weak signal outside the shell does not drag the facade down.
@@ -156,46 +176,97 @@ function smoothField(v,cols,rows,r,mask){
 function uncertainty(l,b){
  const rows=l.samples?.length&&l.scale?errors(l,b):[],n=rows.length
  const rmse=n?Math.sqrt(rows.reduce((s,r)=>s+r[3]**2,0)/n):NaN,bias=n?rows.reduce((s,r)=>s+r[3],0)/n:NaN
- return n>=10?{calibrated:true,n,rmse,bias,margin:Math.max(3,rmse),basis:'本层 '+n+' 个实测点的 RMSE'}
-  :{calibrated:false,n,rmse,bias,margin:8,basis:'未校准室内模型的经验值'}
+ return n>=10?{hasSurvey:true,n,rmse,bias,margin:Math.max(3,rmse),basis:'本层 '+n+' 个实测点的 RMSE'}
+  :{hasSurvey:false,n,rmse,bias,margin:8,basis:'未校准室内模型的经验值'}
 }
-function surface(l,b,s,k,w,h,c){
- const fn=l.scale&&evaluator(l,b,s)
- if(!fn)return null
- const step=Math.max(w/320,h/220,.14/l.scale)
- c.width=Math.ceil(w/step);c.height=Math.ceil(h/step)
- const g=c.getContext('2d'),data=g.createImageData(c.width,c.height),all=[0,0],rooms=l.rooms.map(()=>[0,0]),values=[]
- const margin=s===0?uncertainty(l,b).margin:0,target=l.target??-67,snr=l.snr??25,interval=[[0,0],[0,0]]
- const [lo,hi]=rangeFor(k,s)
- for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
-  const x=(i+.5)*w/c.width,y=(j+.5)*h/c.height,m=fn(x,y),ok=m[1]
-  let use=!rooms.length
-  l.rooms.forEach((r,n)=>{if(inside(r,x,y)){rooms[n][0]+=ok;rooms[n][1]++;use=true}})
-  if(use){
-   all[0]+=ok;all[1]++
-   if(s===0)for(const [n,sign] of [[0,-1],[1,1]])interval[n][0]+=m[0]+sign*margin>=target&&m[4]+sign*margin>=snr,interval[n][1]++
+// One raw sample lattice for map, thresholds, room statistics, comparisons
+// and documents. Only the painted copy is smoothed. Cache bounded by entry
+// count and keyed by RF inputs (including neighbouring floors, never images).
+const meshCache=[]
+function radioGrid(l,b,source,devices=l.a,quick=false) {
+ if(!l.scale)return null
+ const w=l.width,h=l.heightPx
+ const step=quick?Math.max(w/86,h/58,.45/l.scale):Math.max(w/246,h/184,.18/l.scale)
+ const cols=Math.max(1,Math.ceil(w/step)),rows=Math.max(1,Math.ceil(h/step))
+ const tx=transmittersFor(l,b,devices)
+ const hasPrediction=source===0||source===2
+ if(hasPrediction&&!tx.length)return null
+ const key=quick?'':JSON.stringify([b,source,w,h,l.scale,l.target,l.snr,l.cca,l.noise,l.footprint,
+   hasPrediction?[l.exp,l.w,materials,tx.map(t=>[t.a[4]?.angle,t.a[4]?.wall,t.a[4]?.beam,t.a[4]?.back,t.r,t.x,t.y,t.z,t.db,t.floorIndex,t.apIndex])]:null,
+   source?[l.ssid,l.kriging,l.samples]:null])
+ if(!quick){
+  const hit=meshCache.findIndex(entry=>entry.key===key)
+  if(hit>=0){
+   const [cached]=meshCache.splice(hit,1)
+   meshCache.push(cached)
+   return {...cached.mesh,tx}
   }
-  values.push(m[k])
  }
- // Signal bends around door jambs and wall ends instead of stopping at a
- // hard ray shadow. Smoothing the continuous layers in the dB domain over
- // about 0.7 m approximates that diffraction and removes the sharp wedges.
- if([0,4,5].includes(k)){
-  let mask=null
-  if(l.w.length){
-   const xs=l.w.flatMap(r=>[r[0],r[2]]),ys=l.w.flatMap(r=>[r[1],r[3]]),sx=c.width/(l.width||w),sy=c.height/(l.heightPx||h)
-   const x0=Math.min(...xs)*sx,x1=Math.max(...xs)*sx,y0=Math.min(...ys)*sy,y1=Math.max(...ys)*sy
-   mask=new Uint8Array(values.length)
-   for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++)mask[j*c.width+i]=i+.5>=x0&&i+.5<=x1&&j+.5>=y0&&j+.5<=y1?1:0
+ const fn=source?evaluator(l,b,source,devices):null
+ if(source&&!fn)return null
+ const length=cols*rows, dx=w/cols,dy=h/rows
+ const samples=Array.from({length:7},()=>new Float64Array(length))
+ const serving=new Int32Array(length).fill(-1)
+ const shape=l.footprint?.length?geometryPath(l):null
+ const mask=shape?new Uint8Array(length):null
+ const local=shape?document.createElement('canvas').getContext('2d'):null
+ const radioRows=tx.map(t=>({...t.r,v:0}))
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const x=(i+.5)*dx,y=(j+.5)*dy,n=j*cols+i
+  if(mask)mask[n]=+local.isPointInPath(shape,x,y)
+  let m
+  if(source)m=fn(x,y)
+  else{
+   let strongest=-Infinity
+   for(let a=0;a<tx.length;a++){
+    const v=radioRows[a].v=strength(l,tx[a],b,x,y)
+    if(v>strongest){strongest=v;serving[n]=a}
+   }
+   m=metrics(l,b,radioRows)
   }
-  smoothField(values,c.width,c.height,Math.max(1,Math.round(.25/(step*l.scale))),mask)
+  for(let k=0;k<7;k++)samples[k][n]=m[k]
+ }
+ const mesh={samples,serving,cols,rows,dx,dy,mask}
+ if(!quick){
+  meshCache.push({key,mesh})
+  if(meshCache.length>6)meshCache.shift()
+ }
+ return {...mesh,tx}
+}
+function surface(l,b,s,k,w,h,c,quick=false,devices=l.a){
+ const mesh=radioGrid(l,b,s,devices,quick)
+ if(!mesh)return null
+ const {samples,cols,rows,dx,dy,mask}=mesh
+ c.width=cols;c.height=rows
+ const g=c.getContext('2d'),data=g.createImageData(cols,rows),all=[0,0],rooms=l.rooms.map(()=>[0,0])
+ const margin=s===0?uncertainty(l,b).margin:0,target=l.target??-67,snr=l.snr??25,interval=[[0,0],[0,0]]
+ const [lo,hi]=rangeFor(k,s),values=samples[k].slice()
+ if(!quick && s!==2){
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const n=j*cols+i
+   if(mask&&!mask[n])continue
+   const x=(i+.5)*dx,y=(j+.5)*dy,ok=samples[1][n]
+   let use=!rooms.length
+   l.rooms.forEach((r,index)=>{if(inside(r,x,y)){rooms[index][0]+=ok;rooms[index][1]++;use=true}})
+   if(!use)continue
+   all[0]+=ok;all[1]++
+   if(s===0){
+    for(let q=0;q<2;q++){
+     const adj=q?margin:-margin
+     interval[q][0]+=+(samples[0][n]+adj>=target&&samples[4][n]+adj>=snr)
+     interval[q][1]++
+    }
+   }
+  }
+ }
+ if([0,4,5].includes(k)){
+  smoothField(values,cols,rows,Math.max(1,Math.round(.25/(Math.max(dx,dy)*l.scale))),mask)
  }
  for(let n=0;n<values.length;n++){
-  const t=(values[n]-lo)/(hi-lo||1)
-  data.data.set([...rgb(-85+40*(k===2?1-t:t)),255],n*4)
+  data.data.set([...mapColor(values[n],k,s,lo,hi),mask&&!mask[n]?0:255],n*4)
  }
  g.putImageData(data,0,0)
- return {values,rooms,all,cols:c.width,rows:c.height,interval:s===0&&all[1]?interval:null}
+ return {values,rooms,all,layer:k,source:s,band:b,cols,rows,interval:s===0&&all[1]?interval:null}
 }
 function compute(){
  const s=$('source').selectedIndex,k=$('layer').selectedIndex
@@ -203,26 +274,24 @@ function compute(){
  lastCompute=result&&{...result,layer:k,source:s,band:b,ms:performance.now()-t0}
  grid=result?.values||[]
  $('coverage').textContent=result?pct(result.all):'—'
- if(!grid.length)$('note').textContent=f.scale?'当前来源或频段没有可用设备或样本。':'请先标定图纸。'
  return result?.rooms
 }
 function legend(){
- const k=$('layer').selectedIndex,s=$('source').selectedIndex,[a,b,u]=rangeFor(k,s)
- $('low').textContent=''
- $('high').textContent=k===3?'':u
- const strip=document.querySelector('.legend-scale i')
- strip.style.background='linear-gradient(90deg,'+colors.map(c=>'rgb('+c+')').join(',')+')'
- strip.style.visibility=k===3?'hidden':'visible'
- const tk=$('ticks'),n=k===3?0:4
- tk.innerHTML=Array.from({length:n+1},(_,i)=>'<b style="left:'+100*i/n+'%">'+Math.round(k===2?b-(b-a)*i/n:a+(b-a)*i/n)+'</b>').join('')
- $('scope').textContent+=(s===2?' · 实测减预测（百分点）':' · SNR ≥ '+(f.snr??25)+' dB')
+ const k=$('layer').selectedIndex,s=$('source').selectedIndex
+ const key=colorKey(k,s)
+ const wrapper=document.querySelector('.legend-scale')
+ wrapper.hidden=k===3 || !grid.length
+ $('low').textContent=s===2?'偏差': ['RSSI','区域','重叠','','SNR','SINR','可见'][k]
+ $('high').textContent=key.unit
+ const strip=wrapper.querySelector('i')
+ strip.style.background='linear-gradient(90deg,'+key.stops.map(([t,c])=>c+' '+100*t+'%').join(',')+')'
+ $('ticks').innerHTML=key.labels.map((v,i)=>`<b style="left:${100*i/Math.max(1,key.labels.length-1)}%">${v}</b>`).join('')
+ $('scope').textContent+=s===2?' · 实测减预测':' · SNR ≥ '+(f.snr??25)+' dB'
 }
-function readout([x,y]){
- const fn=f.scale&&evaluator(f,band(),$('source').selectedIndex)
- if(!fn){$('readout').textContent='当前来源没有可计算的信号';return}
- const m=fn(x,y),b=band(),ap=strongestAp(f,b,x,y)
- const parts=[`RSSI ${m[0].toFixed(1)} dBm`,`SNR ${m[4].toFixed(1)} dB`,`SINR ${m[5].toFixed(1)} dB`]
- if(ap)parts.push(`${ap.label} · CH ${ap.channel} / ${ap.width} MHz`)
- if(m[2])parts.push(`同频干扰 ${m[2]} 台`)
- $('readout').textContent=parts.join(' · ')
+function previewMove(){
+ const s=$('source').selectedIndex,k=$('layer').selectedIndex
+ lastCompute=surface(f,band(),s,k,W,H,heat,true)
+ if(lastCompute)lastCompute.quick=true
+ paint()
 }
+var readout=()=>{}

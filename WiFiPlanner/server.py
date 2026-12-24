@@ -32,7 +32,16 @@ def convert(data,kind):
         dest=Path(d)/'plan.png'
         draw.qsave(doc.modelspace(),str(dest),bg='#ffffff',fg='#202530',dpi=180)
         return dest.read_bytes()
+class LocalServer(ThreadingHTTPServer):
+    # Fonts, the scene module and plan layers load in one burst in Chromium.
+    request_queue_size = 64
+
+
 class App(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # Revalidate local assets together after an in-place upgrade.
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
     def list_directory(self,path): self.send_error(403)
     def do_GET(self):
         if self.headers.get('Host')!=url[7:]:return self.send_error(403)
@@ -71,7 +80,7 @@ class App(SimpleHTTPRequestHandler):
         self.wfile.write(result)
 if __name__=='__main__':
     os.chdir(root/'public')
-    try: server=ThreadingHTTPServer(('127.0.0.1',port),App)
+    try: server=LocalServer(('127.0.0.1',port),App)
     except OSError:
         if '--open' in sys.argv: webbrowser.open(url)
         sys.exit(1)

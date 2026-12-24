@@ -1,128 +1,309 @@
-let pending=[],revision=0,activeWall=null
-function drawPreview(highlight=activeWall){
- const c=$('preview'),g=c.getContext('2d')
- c.width=W;c.height=H
+let pending=[],revision=0,activeWall=null,discardedWalls=[],wallMethod=''
+const wallLength=w=>distance(w,w.slice(2))*f.scale
+const keptWalls=()=>pending.filter(w=>wallLength(w)>=+$('wallMin').value)
+function reviewScale(){
+ const box=$('preview').parentElement.getBoundingClientRect()
+ return Math.max(.001,Math.min((box.width-32)/W,(box.height-58)/H))
+}
+let previewFrame
+function drawPreview(){
+ cancelAnimationFrame(previewFrame)
+ previewFrame=requestAnimationFrame(()=>{
+  if(!$('review').open)return
+  const c=$('preview'),g=c.getContext('2d'),scale=reviewScale()
+  const ratio=Math.min(2,window.devicePixelRatio||1)
+  c.style.width=W*scale+'px';c.style.height=H*scale+'px'
+  c.width=Math.max(1,Math.round(W*scale*ratio));c.height=Math.max(1,Math.round(H*scale*ratio))
+  g.scale(c.width/W,c.height/H)
   g.fillStyle='white';g.fillRect(0,0,W,H);g.globalAlpha=.72;g.drawImage(img,0,0);g.globalAlpha=1
- for(const [i,w] of pending.entries()){
-  g.strokeStyle=w===highlight?'#ed2350':w[5]>=15?'#e37614':'#1665cb'
-  g.lineWidth=Math.max(W/450,w[5]/100/f.scale)*(w===highlight?1.8:1)
-  g.globalAlpha=w===highlight?1:.88
-  g.beginPath();g.moveTo(w[0],w[1]);g.lineTo(w[2],w[3]);g.stroke()
-  g.globalAlpha=1
-  const mx=(w[0]+w[2])/2,my=(w[1]+w[3])/2
-  g.fillStyle='#10243e';g.beginPath();g.arc(mx,my,Math.max(10,W/120),0,Math.PI*2);g.fill()
-  g.fillStyle='#fff';g.font='bold '+Math.max(10,W/125)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,mx,my)
+  for(const w of keptWalls()){
+   if(w===activeWall)continue
+   const stroke=Math.max(2/scale,w[5]/100/f.scale)
+   line(g,w,w[5]>=15?'#db7517d9':'#0870bfd9',stroke)
+  }
+  if(activeWall){
+   const w=activeWall,u=1/scale,r=Math.max(4*u,w[5]/100/f.scale)
+   line(g,w,'white',r+3*u)
+   line(g,w,'#ed3146',r)
+   for(const i of [0,2]){
+    g.fillStyle='white';g.beginPath();g.arc(w[i],w[i+1],4*u,0,2*Math.PI);g.fill()
+    g.strokeStyle='#ed3146';g.lineWidth=2*u;g.stroke()
+   }
+  }
+ })
+}
+new ResizeObserver(()=>{if($('review').open)drawPreview()}).observe($('preview').parentElement)
+function pickWall(w,scroll=false){
+ if(!w)return
+ activeWall=w
+ const root=$('candidates')
+ root.querySelector('.active')?.classList.remove('active')
+ const row=root.children[keptWalls().indexOf(w)]
+ if(row){
+  row.classList.add('active')
+  if(scroll)row.scrollIntoView({block:'nearest'})
  }
+ drawPreview()
+}
+$('preview').onclick=e=>{
+ const rect=e.currentTarget.getBoundingClientRect(),scale=rect.width/W
+ const p=[(e.clientX-rect.left)/scale,(e.clientY-rect.top)/scale]
+ let best,near=10/scale
+ for(const w of keptWalls()){
+  const d=segmentDist(p,w)
+  if(d<near){best=w;near=d}
+ }
+ pickWall(best,true)
 }
 function listWalls(){
- $('candidates').replaceChildren()
- const fields=[
-  ['x1','起点 X'],['y1','起点 Y'],['x2','终点 X'],['y2','终点 Y'],
-  ['material','材质'],['thick','厚度 cm']
- ]
- for(const [i,w] of pending.entries()){
-  const card=make('div'),head=make('div'),tools=make('div')
-  card.className='candidate';card.dataset.index=i
-  head.className='candidate-tools'
-  const badge=make('b');badge.textContent='墙 '+(i+1)
-  const type=make('span');type.textContent=w[5]>=15?'厚墙':'薄墙';type.style.color=w[5]>=15?'#bd6b13':'#1761b4';type.style.fontSize='11px'
-  const length=make('span');length.textContent=(distance(w,w.slice(2))*f.scale).toFixed(2)+' m';length.style.cssText='font-size:11px;color:#66758a'
-  const edit=make('button');edit.textContent='定位';edit.onclick=()=>{activeWall=w;drawPreview(w);$('preview').scrollIntoView({block:'center'})}
-  const remove=make('button');remove.textContent='剔除';remove.className='danger';remove.onclick=()=>{pending.splice(i,1);activeWall=null;listWalls()}
-  const materialSummary=make('span');materialSummary.textContent=materials[w[4]]?.[0]||'';materialSummary.style.cssText='font-size:10px;color:#8190a2'
-  head.append(badge,type,length,materialSummary,edit,remove)
-  card.append(head)
-  for(const [j,[key,label]] of fields.entries()){
-   const field=make('label'),el=make(j===4?'select':'input')
-   field.append(document.createTextNode(label))
-   if(j===4)el.replaceChildren(...materials.map((m,n)=>new Option(m[0],n)))
-   else {el.type='number';el.step=j===5?'1':j===4?'1':j>=4?'1':'1'}
-   el.value=w[j]
-   el.setAttribute('aria-label',label)
-   el.oninput=()=>{
-     const val=clamp(+el.value,j===5?1:0,j===5?150:j===4?materials.length-1:j%2?H:W)
-     if(Number.isFinite(val)){w[j]=val;if(j===4){w.length=6;materialSummary.textContent=materials[val][0]}activeWall=w;drawPreview(w);length.textContent=(distance(w,w.slice(2))*f.scale).toFixed(2)+' m';type.textContent=w[5]>=15?'厚墙':'薄墙'}
-   }
-   field.append(el);card.append(field)
-  }
-  card.onmouseenter=()=>{activeWall=w;drawPreview(w)}
-  $('candidates').append(card)
+ const root=$('candidates'),rows=document.createDocumentFragment()
+ const fields=['起点 X','起点 Y','终点 X','终点 Y','材质','厚度 cm']
+ const scroll=root.scrollTop
+ const visible=keptWalls()
+ const rowsValid=()=> {
+  $('accept').disabled=!visible.length||visible.some(t=>wallLength(t)===0)
+  $('accept').title=$('accept').disabled?'请先检查筛选条件或长度为零的墙线':'合并保留的墙线并跳过重复段'
  }
- drawPreview(activeWall)
+ rowsValid()
+ for(const [i,w] of visible.entries()){
+  const card=make('div'),head=make('div'),pick=make('button'),remove=make('button'),form=make('div')
+  card.className='candidate';card.dataset.index=i
+  head.className='candidate-tools';form.className='wall-fields'
+  pick.className='pick-wall'
+  pick.innerHTML=`<b>墙 ${String(i+1).padStart(2,'0')}</b><span></span><span></span>`
+  const sync=()=>{
+   pick.children[1].textContent=materials[w[4]][0]
+   pick.children[1].title=materials[w[4]][0]+' · '+w[5]+' cm'
+   pick.children[2].textContent=wallLength(w).toFixed(2)+' m'
+  }
+  pick.onclick=()=>pickWall(w,true)
+  remove.className='icon-button';remove.innerHTML=icon('trash')
+  remove.title='剔除墙 '+(i+1);remove.setAttribute('aria-label',remove.title)
+  remove.onclick=()=>{
+   const index=pending.indexOf(w)
+   discardedWalls.push({i:index,w})
+   pending.splice(index,1)
+   if(activeWall===w)activeWall=visible[i+1]||visible[i-1]
+   listWalls()
+  }
+  head.append(pick,remove)
+  for(const [j,label] of fields.entries()){
+   const field=make('label'),el=make(j===4?'select':'input')
+   field.textContent=label
+   if(j===4)el.replaceChildren(...materials.map((m,n)=>new Option(m[0],n)))
+   else {el.type='number';el.step=1;el.min=j===5?1:0;el.max=j===5?150:j%2?H:W}
+   el.value=w[j];el.setAttribute('aria-label',label)
+   el.oninput=()=>{
+    if(el.value==='')return
+    const value=j===4?+el.value:clamp(Math.round(+el.value),+el.min,+el.max)
+    if(!Number.isFinite(value))return
+    w[j]=value;activeWall=w;drawPreview();sync();rowsValid()
+   }
+   el.onchange=()=>{el.value=w[j];if(!keptWalls().includes(w))listWalls()}
+   field.append(el);form.append(field)
+  }
+  card.append(head,form);rows.append(card)
+  sync()
+ }
+ root.replaceChildren(rows)
+ if(!visible.length){
+  root.innerHTML='<p class="empty">没有候选墙线<br>可调整保留长度或识别灵敏度</p>'
+  $('accept').disabled=true
+ }
+ $('mapping').disabled=!pending.length
+ $('wallBack').disabled=!discardedWalls.length
+ $('wallCount').textContent=`保留 ${visible.length} / ${pending.length} 条`
+ $('accept').textContent=visible.length?`合并 ${visible.length} 条候选`:'合并墙体'
+ root.scrollTop=scroll
+ if(visible.length)pickWall(visible.includes(activeWall)?activeWall:visible[0])
+ else {activeWall=null;drawPreview()}
 }
+$('wallMin').onchange=()=>{activeWall=null;listWalls();$('candidates').scrollTop=0}
+$('wallBack').onclick=()=>{
+ const item=discardedWalls.pop()
+ if(item){pending.splice(item.i,0,item.w);if(!keptWalls().includes(item.w))$('wallMin').value=0;activeWall=item.w;listWalls();pickWall(item.w,true)}
+}
+$('sense').oninput=()=>$('senseValue').textContent=$('sense').value
 async function detect(){
- if(!f.img||!f.scale)return alert('先导入底图并标定')
+ if(!f.img||!f.scale)return notifyUser('请先导入底图并标定已知距离')
  const id=++revision,base=f
- if(!$('review').open)$('review').showModal()
- $('origin').textContent='本机识别中…';pending=[];listWalls();$('accept').disabled=true
+ if(!$('review').open){$('wallMin').value=0;$('review').showModal()}
+ $('origin').textContent=f.name;pending=[];activeWall=null;discardedWalls=[]
+ $('reviewBusy').hidden=false;$('again').disabled=true;listWalls()
+ $('candidates').replaceChildren()
  try{
-  const run=async pdf=>post('detect/'+(pdf?f.page:0)+'/'+$('sense').value,await (await fetch(pdf?f.pdf:f.img)).blob())
-  let result=await run(!!f.pdf)
-  if(f.pdf&&(!result.vector||!result.walls.length))result=await run(false)
+  const run=async pdf=>post('detect/'+(pdf?base.page:0)+'/'+$('sense').value,await (await fetch(pdf?base.pdf:base.img)).blob())
+  let result=await run(!!base.pdf)
+  if(base.pdf&&(!result.vector||!result.walls.length))result=await run(false)
   if(id!==revision||f!==base)return
   pending=result.walls.map(w=>{
    const t=clamp(Math.round(w[4]*f.scale*100),1,150)
-   return [...w.slice(0,4).map(Math.round),t>=15?5:1,t]
-  })
-  $('origin').textContent=(result.vector?'PDF 矢量路径':'图像墨迹')+' · '+pending.length+' 条候选 · 阈值 '+(result.threshold??'—')
-  listWalls();$('accept').disabled=false
- }catch{$('origin').textContent='识别失败，请检查 PDFium、OpenCV 和文件大小'}
+   return [...w.slice(0,4).map((x,i)=>clamp(Math.round(x),0,i%2?H:W)),Math.min(materials.length-1,t>=15?5:1),t]
+  }).filter(w=>wallLength(w)>0)
+  wallMethod=result.vector?'PDF 矢量路径':'图像轮廓'
+  $('origin').textContent=f.name+' · '+wallMethod+(result.threshold!=null?' · 阈值 '+result.threshold:'')
+  listWalls()
+ }catch{
+  if(id===revision)$('candidates').innerHTML='<p class="empty">识别失败<br>请检查图纸及本机图像处理依赖</p>'
+ }finally{
+  if(id===revision){$('reviewBusy').hidden=true;$('again').disabled=false}
+ }
 }
-$('review').onclose=()=>revision++
-$('detect').onclick=$('again').onclick=detect
-$('mapping').onclick=()=>{
- const v=prompt('输入薄墙和厚墙的材质序号，以逗号分隔\n'+materials.map((m,i)=>i+' '+m[0]).join(' / '),'1,5')?.split(',').map(Number)
- if(v?.length===2&&v.every(i=>materials[i])){pending.forEach(w=>w[4]=v[+(w[5]>=15)]);listWalls()}
+$('review').onclose=()=>{revision++;activeWall=null;cancelAnimationFrame(previewFrame)}
+$('detect').onclick=detect
+$('again').onclick=async()=>{
+ if(!pending.length&&!discardedWalls.length||await confirmAction('重新识别墙体？','本次调整的候选墙线将被替换，项目中的墙体保持不变。','重新识别'))await detect()
+}
+$('mapping').onclick=async()=>{
+ const options=materials.map(m=>m[0])
+ const v=await askOptions('批量设置墙体材质',[
+  {name:'薄墙 · 小于 15 cm',options,value:Math.min(1,options.length-1)},
+  {name:'厚墙 · 15 cm 及以上',options,value:Math.min(5,options.length-1)}
+ ],{note:'将覆盖所有候选墙的材质。厚度取自识别结果，可在列表逐条调整。',accept:'应用材质'})
+ if(v){pending.forEach(w=>w[4]=+v[+(w[5]>=15)]);listWalls()}
 }
 $('accept').onclick=()=>{
  const covered=(a,b)=>{
   const tolerance=Math.max(3,Math.min(a[5],b[5])/200/f.scale)
   return segmentDist(b,a)<=tolerance&&segmentDist(b.slice(2),a)<=tolerance
  }
- const n=f.w.length,lengthOf=w=>distance(w,w.slice(2))
- for(const w of pending.slice().sort((a,b)=>lengthOf(b)-lengthOf(a))){
-  if(!lengthOf(w)||f.w.some(q=>covered(q,w)))continue
+ const n=f.w.length,visible=keptWalls()
+ for(const w of visible.sort((a,b)=>wallLength(b)-wallLength(a))){
+  if(!wallLength(w)||f.w.some(q=>covered(q,w)))continue
   if(f.w.length===n)record()
   f.w.push(w)
  }
- $('review').close();tool(0);render();$('note').textContent='合并 '+(f.w.length-n)+' 条墙，可整批撤销。'
+ const count=f.w.length-n
+ $('review').close();tool(0);render()
+ notifyUser(`已合并 ${count} 条墙，跳过 ${visible.length-count} 条重复线段${count?'，可整批撤销':''}`)
 }
-$('review').onclose=()=>{revision++;activeWall=null}
 function field(){
- const rows=errors(f,band())
- $('summary').textContent=summary(rows)
- $('errors').replaceChildren(table([['SSID','实测','最强预测','误差 dB'],...rows.map(r=>[...r.slice(0,3),r[3].toFixed(1)])]))
+ const b=band(),rows=errors(f,b),pred=evaluator(f,b,0)
+ const records=f.samples.filter(r=>r.band===b&&!r.sim&&(!f.ssid||r.ssid===f.ssid))
+ const sites=new Set(records.map(r=>[r.x,r.y].join(',')))
+ const simulated=f.samples.filter(r=>r.band===b&&r.sim).length
+ const rmse=rows.length?Math.sqrt(rows.reduce((s,r)=>s+r[3]**2,0)/rows.length):null
+ $('surveyContext').textContent=f.name+' · '+bands[b]
+ $('surveyMetrics').innerHTML=[['实测记录',records.length],['独立测点',sites.size],['RMSE',rmse===null?'—':rmse.toFixed(1)+' dB'],['模拟样本',simulated]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')
+ $('summary').textContent=(rows.length?`实测减预测的平均偏差 ${(rows.reduce((s,r)=>s+r[3],0)/rows.length).toFixed(1)} dB`:
+  records.length?'尚无同频段预测，暂时无法计算偏差。':'仅显示当前频段和筛选条件下的实测记录。')+
+  (records.length&&sites.size<3?' · 测点较少，插值仅供参考':'')+(f.kriging&&sites.size>64?' · 超过 64 个位置，使用反距离加权':'')
+ const root=$('errors')
+ root.replaceChildren()
+ if(records.length){
+  const t=make('table'),tr=t.createTHead().insertRow()
+  for(const name of ['SSID','BSSID','信道','位置 X / Y (m)','实测 (dBm)','预测 (dBm)','偏差 (dB)','操作']){
+   const th=make('th');th.textContent=name;tr.append(th)
+  }
+  const tbody=t.createTBody()
+  let shown=0
+  function more(){
+   for(const r of records.slice(shown,shown+100)){
+    const row=tbody.insertRow(),v=pred?.(r.x,r.y)?.[0]
+    for(const text of [r.ssid||'隐藏网络',r.bssid,r.channel,`${(r.x*f.scale).toFixed(2)} / ${(r.y*f.scale).toFixed(2)}`,r.rssi,v?.toFixed(1)??'—',v!=null?(r.rssi-v).toFixed(1):'—'])row.insertCell().textContent=text
+    const actions=row.insertCell()
+    for(const [title,key,fn] of [
+     ['定位测点','locate',()=>{
+      $('field').close();switchPage('plan');tool(0);locator=[r.x,r.y]
+      centerOn(locator,false,true)
+      notifyUser(`${r.ssid||'隐藏网络'} · ${r.rssi} dBm · 信道 ${r.channel}`)
+     }],
+     ['删除实测记录','trash',()=>{
+      record();f.samples.splice(f.samples.indexOf(r),1);field();render();notifyUser('已删除该条记录，可撤销')
+     }]
+    ]){
+     const button=make('button')
+     button.className='icon-button';button.title=title;button.setAttribute('aria-label',title)
+     button.innerHTML=icon(key);button.onclick=fn;actions.append(button)
+    }
+   }
+   shown+=100
+   if(shown<records.length){
+    const next=make('button');next.className='link wide';next.textContent=`继续加载 · 剩余 ${records.length-shown} 条`
+    next.onclick=()=>{next.remove();more()};root.append(next)
+   }
+  }
+  root.append(t);more()
+ }else{
+  const empty=make('div');empty.className='empty'
+  empty.textContent=f.ssid?'未找到匹配的实测记录，请检查 SSID 或切换频段':'选择手工记录或导入 CSV 开始勘测'
+  root.append(empty)
+ }
  $('ssid').value=f.ssid||'';$('kriging').checked=!!f.kriging
+ $('knownNetworks').replaceChildren(...[...new Set(f.samples.filter(r=>r.band===b&&!r.sim&&r.ssid).map(r=>r.ssid))].map(s=>new Option(s,s)))
+ $('writeCSV').disabled=!f.samples.some(r=>!r.sim)
+ $('showSurvey').disabled=!records.length
  if(!$('field').open)$('field').showModal()
 }
-$('survey').onclick=()=>f.scale?field():alert('请先标定')
-for(const id of ['ssid','kriging'])$(id).onchange=()=>{record();f[id]=id==='ssid'?$(id).value:$(id).checked;field();render()}
-for(const id of ['manual','sim','scan'])$(id).onclick=()=>{$('field').close();tool(0);sampling=id;$('note').textContent='点选勘测位置，Esc 取消'}
-addEventListener('keydown',e=>{if(e.key==='Escape')sampling=''})
+$('survey').onclick=()=>f.scale?field():notifyUser('现场勘测前请先标定图纸')
+for(const id of ['ssid','kriging'])$(id).onchange=()=>{
+ record();f[id]=id==='ssid'?$(id).value.trim():$(id).checked;field();render()
+}
+$('showSurvey').onclick=()=>{
+ $('field').close();switchPage('plan');tool(0)
+ $('source').selectedIndex=1;$('layer').selectedIndex=0;render()
+}
+for(const id of ['manual','sim','scan'])$(id).onclick=()=>{
+ $('field').close();switchPage('plan');tool(0);sampling=id
+ $('onboard').hidden=true;mapCursor()
+ setNote((id==='scan'?'本机扫描':id==='sim'?'模拟采样':'手工记录')+' · 点选勘测位置，Esc 取消')
+}
+let scanPending=false
 async function sample([x,y]){
  const mode=sampling,l=f,time=Date.now(),b=band()
- sampling=''
+ sampling='';setNote();mapCursor()
+ if(scanPending)return notifyUser('本机扫描仍在进行中')
  let rows=[]
- if(mode==='scan'){
-  try{rows=(await post('scan','1')).filter(r=>r.rssi<0&&r.frequency_mhz>2400).map(r=>({...r,...channelOf(r.frequency_mhz)}))}
-  catch{return alert('扫描不可用。请检查 pywifi、网卡、系统服务和位置权限，或导入 CSV。')}
- }else if(mode==='sim'){
-  rows=f.a.flatMap((a,i)=>{
-   const r=radio(a,b)
-   return r&&!r.off?[{sim:true,ssid:'模拟',bssid:'模拟-'+i,channel:r.channel,band:b,rssi:signal(a,x,y)}]:[]
-  })
- }else{
-  const ssid=prompt('SSID'),bssid=prompt('BSSID'),channel=+prompt('主信道',channels[b][0]),rssi=+prompt('RSSI dBm'),security=prompt('安全类型','unknown')
-  if(ssid&&bssid&&channel>0&&rssi<0)rows=[{ssid,bssid,channel,band:b,rssi,security}]
- }
- if(!rows.length||l!==f)return alert('未获得有效样本，请检查当前频段和网卡。')
- record();f.samples.push(...rows.map(r=>({...r,x,y,time})));render();$('note').textContent='已记录 '+rows.length+' 项'+(mode==='sim'?'模拟样本':'实测')
+ try{
+  if(mode==='scan'){
+   scanPending=true;setNote('正在读取本机网卡…')
+   try{
+    rows=(await post('scan','1')).filter(r=>r.rssi<0&&r.rssi>=-150&&r.bssid&&validFrequency(r.frequency_mhz))
+     .map(r=>({...r,...channelOf(r.frequency_mhz)}))
+   }catch{return notifyUser('扫描不可用，请检查 pywifi、网卡、系统服务和位置权限，或改用 CSV。','error')}
+   finally{scanPending=false;setNote()}
+  }else if(mode==='sim'){
+   rows=f.a.flatMap((a,i)=>{
+    const r=radio(a,b)
+    return r&&!r.off?[{sim:true,ssid:'模拟',bssid:'模拟-'+i,channel:r.channel,band:b,rssi:signal(a,x,y)}]:[]
+   })
+  }else{
+   const fields=await askOptions('记录实测信号',[
+    {name:'SSID',value:l.ssid||''},{name:'BSSID（设备地址）'},
+    {name:'主信道 · '+bands[b],options:channels[b],value:0},{name:'RSSI (dBm)',type:'number',min:-150,max:-.01},
+    {name:'安全类型（可选）',optional:true}
+   ],{note:`${l.name} · X ${(x*l.scale).toFixed(2)} m / Y ${(y*l.scale).toFixed(2)} m`,accept:'记录测点'})
+   if(!fields)return
+   const [ssid,bssid,i,rssi,security]=fields
+   rows=[{ssid,bssid,channel:channels[b][i],band:b,rssi,security:security||'unknown'}]
+  }
+  if(l!==f)return notifyUser('楼层已切换，本次测量未写入')
+  if(!rows.length)return notifyUser('未获得有效样本，请检查频段、设备或网卡。')
+  record();f.samples.push(...rows.map(r=>({...r,x,y,time})))
+  locator=[x,y];render()
+  notifyUser(`已记录 ${rows.length} 条${mode==='sim'?'模拟样本':'实测数据'} · 可在勘测中查看`)
+ }finally{showStartChoices(analysisData)}
 }
 $('loadCSV').onclick=()=>$('csvFile').click()
+function validFrequency(v) {
+ if(!Number.isFinite(v))return false
+ const {band:b,channel:c}=channelOf(v)
+ return c>0&&c<=[14,196,233][b]&&freq(b,c)===v
+}
 async function importSurvey(file){
- const rows=(await post('csv',file)).map(r=>({x:+r.x_m/f.scale,y:+r.y_m/f.scale,time:+r.timestamp_ms||0,ssid:r.ssid||'',bssid:r.bssid,rssi:+r.rssi_dbm,security:r.security||'unknown',...channelOf(+r.frequency_mhz)}))
- if(!rows.length||rows.some(r=>!r.bssid||![r.x,r.y,r.rssi,r.channel].every(Number.isFinite)||r.rssi>=0||r.channel<1))throw Error()
+ const l=f,raw=await post('csv',file)
+ if(f!==l)return
+ if(!raw.length)throw Error('CSV 中没有实测记录')
+ const rows=raw.map((r,i)=>{
+  const x=+r.x_m/f.scale,y=+r.y_m/f.scale,rssi=+r.rssi_dbm
+  if(!r.bssid||!r.x_m?.toString().trim()||!r.y_m?.toString().trim()||![x,y,rssi].every(Number.isFinite)||
+     !withinPlan([x,y])||rssi>=0||rssi< -150||!validFrequency(+r.frequency_mhz)){
+   throw Error(`CSV 第 ${i+2} 行无效，请检查图内坐标、BSSID、信号强度及中心频率。`)
+  }
+  return {x,y,time:+r.timestamp_ms||0,ssid:r.ssid||'',bssid:r.bssid,rssi,security:r.security||'unknown',...channelOf(+r.frequency_mhz)}
+ })
  record();f.samples.push(...rows);field();render()
+ notifyUser(`本层新增 ${rows.length} 条实测记录`)
 }
 $('writeCSV').onclick=()=>csv('实测',[['point','x_m','y_m','timestamp_ms','ssid','bssid','rssi_dbm','frequency_mhz','security'],...f.samples.filter(r=>!r.sim).map((r,i)=>[i+1,r.x*f.scale,r.y*f.scale,r.time,r.ssid,r.bssid,r.rssi,freq(r.band,r.channel),r.security])])
 function demo(i){
@@ -185,19 +366,23 @@ function demo(i){
  a:[[295,350],[895,350]].map(([x,y],n)=>[x,y,5,36,{model:'通用',height:2.6,angle:0,radios:bands.map((_,b)=>({channel:channels[b][n+i],power:5,width:20,gain:2}))}])})
 }
 async function realDemo(){
- const d=await (await fetch('samples/demo_office.json')).json(),blob=await (await fetch('samples/demo_office.png')).blob()
- const url=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(blob)})
- const outer=d.walls.slice(0,4),inner=d.walls.slice(4)
- const wl=[...outer.map(r=>[...r,5,20]),...inner.map(r=>[...r,1,10])]
- return prepare({...blank('示例办公层'),scale:1/d.scale,width:d.w,heightPx:d.h,keyPad:100,img:url,w:wl,rooms:d.rooms,
-  a:d.routers.map(([x,y],n)=>[x,y,5,36,{model:'通用',height:2.6,angle:0,radios:bands.map((_,b)=>({channel:channels[b][n*2],power:5,width:20,gain:2}))}])})
+ const [d,blob]=await Promise.all([
+  fetch('samples/demo_office.json?v=20261224.5').then(r=>r.json()),
+  fetch('samples/demo_office.png?v=20261224.5').then(r=>r.blob())
+ ])
+ $('title').textContent=d.name
+ return prepare({...blank(d.floor),scale:1/d.scale,width:d.w,heightPx:d.h,img:await dataURL(blob),
+  fictional:true,fixtures:d.fixtures,footprint:d.footprint,w:d.walls,rooms:d.rooms,
+  a:d.routers.map(([x,y,power,ch],n)=>[x,y,power,ch,{model:'三频路由器',height:2.6,angle:0,
+   radios:bands.map((_,b)=>({channel:b===1?ch:b===2?channels[2][n*4]:[1,6,11][n%3],
+    power,width:b===2?80:20,gain:2}))}])})
 }
 floors=[demo(0),demo(1)]
 ;(location.hash==='#classic'?Promise.resolve():realDemo().then(a=>{floors=[a]},()=>{})).then(()=>show(floors[0])).then(async()=>{
  if(/^#open\.(json|lux|hcraft)$/i.test(location.hash)){
   try{await openProject(new File([await post('startup','1')],location.hash.slice(1)))}
-  catch{alert('指定项目无法打开，请使用打开项目按钮。')}
- }
+  catch{notifyUser('指定项目无法打开，请使用打开项目按钮。','error')}
+ }else if(!location.hash && f?.fictional)window.previewExample?.()
 })
 
 ;$('themeToggle')?.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem('wp-theme',t)})
